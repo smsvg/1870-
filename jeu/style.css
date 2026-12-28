@@ -1,0 +1,196 @@
+:root{color-scheme:light;--side:#a3202c;--deep:#7d141f;--wood:linear-gradient(#35302b,#1f1c1a);--paper:linear-gradient(#2e2a26,#1d1a18);--gold:#f2cf63;--ink:#1c1a17}
+body.P{--side:#1f3f6b;--deep:#152c4d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#b9a65a;color:#fff;font:16px/1.4 Archivo,"Arial Narrow",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+#hud{position:fixed;inset:0 0 auto;background:var(--side)}
+.row{display:flex;align-items:center;gap:6px;padding:0 8px 0 14px;height:48px}
+#clock{font:400 22px/1 "Abril Fatface",Didot,Georgia,serif;white-space:nowrap;width:86px}
+#day{flex:1;height:6px;border-radius:3px;background:var(--deep);overflow:hidden}
+#day i{display:block;height:100%;background:var(--gold);width:0}
+.row button{height:40px;padding:0 10px;border-radius:6px;font-weight:600;background:var(--deep);min-width:44px}
+#pause.on{background:var(--gold);color:var(--ink)}
+#balance{height:7px;background:#35598f}#bal{display:block;height:100%;background:#d8434d;border-right:2px solid #fff;width:50%}
+#vps{display:flex;height:30px;background:var(--deep)}
+#vps button{flex:1 1 auto;padding:0 4px;font-size:13px;font-weight:600;font-stretch:78%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #fff3}
+#vps .F{background:#c23440}#vps .P{background:#35598f}
+#vps .key::before{content:"★ ";color:var(--gold)}
+#vps .prog{animation:bl 1s steps(2) infinite}@keyframes bl{50%{filter:brightness(1.5)}}
+#feed{position:fixed;top:91px;left:8px;right:60px;display:grid;gap:4px;justify-items:start;pointer-events:none}
+#feed button{pointer-events:auto;text-align:left;font-size:14px;line-height:1.25;padding:7px 10px;border-radius:5px;background:#fffdf5;color:var(--ink);border-left:0;max-width:340px;box-shadow:0 1px 0 #0004}
+#feed .F{background:#f8dcd9}#feed .P{background:#d9e4f4}
+#tip{position:fixed;left:8px;right:60px;top:93px;max-width:430px;pointer-events:none;font-size:15px;line-height:1.3;background:var(--gold);color:var(--ink);padding:12px 14px;border-radius:8px;font-weight:500}
+#tip button{pointer-events:auto;float:right;margin:-4px -6px 0 10px;height:44px;padding:0 14px;background:#1c1a17;color:#fff;border-radius:6px;font-weight:600}
+#zoom{position:fixed;right:8px;top:95px;display:grid;gap:6px}
+#zoom button{width:44px;height:44px;border-radius:8px;background:#fffdf5;color:var(--ink);font-size:24px;line-height:1;font-weight:600}
+#panel{position:fixed;inset:auto 0 0;background:var(--side);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#panel>*{max-width:900px;margin-inline:auto}
+#panel h2{font:400 20px/1.1 "Abril Fatface",Didot,Georgia,serif;margin:0}
+#panel p{margin:2px 0 8px;font-size:14px;line-height:1.3}
+.head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.bars{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 8px;align-items:center;font-size:13px;margin-bottom:8px}
+.bar{height:8px;border-radius:4px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:#fff}.bar.m i{background:#8fd14f}.bar.c i{background:var(--gold)}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{flex:1 1 64px;height:46px;border-radius:7px;background:var(--deep);font-weight:600;font-size:15px;padding:0 6px;line-height:1.1}
+.btns button small{display:block;font-size:13px;font-weight:400}
+.btns .on,.btns .go{background:var(--gold);color:var(--ink)}
+.btns button:disabled{opacity:.5}
+.ord{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.ord button{height:44px;font-size:14px;font-stretch:88%}
+@media(min-width:700px){.ord{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.corps button{white-space:nowrap;font-stretch:85%}
+@media(max-width:600px){.corps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.corps .go:nth-child(5){grid-column:span 2}}
+.x{width:44px;height:44px;margin:-8px -8px 0 0;font-size:26px;line-height:1}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;overflow:auto;background:#d8b651;color:var(--ink)}
+.title{padding:clamp(18px,4vh,44px) 20px clamp(12px,2.500vh,28px);text-align:center}
+h1{font:400 clamp(38px,9vw,76px)/1 "Abril Fatface",Didot,Georgia,serif;margin:0 0 10px}
+.title p{margin:0 auto;max-width:34em;font-size:17px;font-weight:500;text-wrap:balance}
+.sides{flex:1 0 auto;display:grid;grid-template-columns:1fr 1fr;min-height:360px}
+.side{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;color:#fff;text-align:center;padding:14px 14px 18px;gap:8px}
+.side.f{background:#a3202c}.side.p{background:#1f3f6b}
+.side svg{flex:1 1 120px;min-height:120px;max-height:min(42vh,420px);width:100%}
+.side b{font:400 clamp(22px,5vw,38px)/1 "Abril Fatface",Didot,Georgia,serif}
+.side span{font-size:15px;line-height:1.35;max-width:24em}
+.side em{font-style:normal;font-weight:700;background:var(--gold);color:var(--ink);border-radius:7px;padding:13px 10px;width:100%;max-width:300px;line-height:1.1}
+.side:hover em{background:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.seg{display:flex;background:#1c1a17;border-radius:8px;padding:3px;color:#fff}
+.seg button{height:44px;padding:0 16px;border-radius:6px;font-weight:600}.seg .on{background:#fff;color:var(--ink)}
+#resume{height:50px;padding:0 18px;border-radius:8px;background:#fff;font-weight:700}
+#sheet{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:14px}
+#sheet>div{background:#fffdf5;color:var(--ink);border-radius:12px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:22px 20px}
+#sheet h2{font:400 30px/1.05 "Abril Fatface",Didot,Georgia,serif;margin:0 0 10px}
+#sheet h3{font-size:16px;margin:16px 0 4px}
+#sheet p{margin:0 0 10px}
+#sheet ul{margin:0 0 10px;padding-left:20px}#sheet li{margin-bottom:5px}
+#sheet .btns{margin-top:16px;color:#fff}
+.loss{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin:14px 0;font-size:15px}
+.loss div{height:16px;background:#e7e1cf;border-radius:3px;overflow:hidden}.loss i{display:block;height:100%}
+.loss b{text-align:right}
+#one{height:50px;font:600 16px Archivo,Arial,sans-serif;border:0;border-radius:8px;background:#fff;color:var(--ink);padding:0 12px;max-width:100%}
+#world{position:fixed;inset:0;background:#2a1b10}
+body:not(.camp) #world{display:none}
+#world header{position:absolute;inset:0 0 auto;z-index:1;background:var(--wood);border-bottom:2px solid #b8893a;box-shadow:0 3px 14px #0008;color:#f3e7c4}
+#world .row{justify-content:space-between;height:46px}#wdate{font:400 21px/1 "Abril Fatface",Didot,Georgia,serif}#world .row button{background:#1d1109}
+#wres{display:flex;justify-content:space-between;gap:10px;padding:0 14px 8px;font-size:13px;max-width:560px}#wres span{white-space:nowrap}#wres b{font-size:16px;color:#f2cf63;margin-right:4px;font-variant-numeric:tabular-nums}
+#wmap{position:absolute;inset:0;height:100%;width:100%;touch-action:none;display:block}
+#wcard{position:absolute;inset:auto 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:auto;color:#24190b;background:radial-gradient(120% 90% at 50% 0,#f4e9c8,#e2cf9c);border-top:3px solid #6b4520;box-shadow:0 -4px 20px #0007;font:17px/1.42 "Old Standard TT",Georgia,serif}
+#wcard>:not(figure){max-width:760px;margin-inline:auto}#wcard small{font:600 13px/1.25 Archivo,Arial,sans-serif;color:#6a4a22;display:block}
+#wcard h2{font:400 27px/1.08 "Abril Fatface",Didot,Georgia,serif;margin-block:1px 8px}#wcard p{margin-block:0 9px}#wcard ul{margin-block:0 9px;padding:0;list-style:none}#wcard li{padding:5px 0 5px 22px;position:relative;border-top:1px solid #b99c6455;font-size:16px;line-height:1.3}#wcard li::before{position:absolute;left:3px;font:700 15px/1.4 Archivo,Arial,sans-serif}#wcard .up::before{content:"▲";color:#3f6a2a}#wcard .dn::before{content:"▼";color:#8e2430}
+#wcard .btns{margin-top:10px;font:16px Archivo,Arial,sans-serif;color:#f6ecd0}#wcard .btns button{height:50px;flex:1 1 100px;background:var(--wood);border:1px solid #1d1109}#wcard .btns small{color:#d9c594;font-weight:400}#wcard .btns .go{flex:1 1 100%;background:linear-gradient(#8f2226,#611417);color:#fff6da;font-size:18px;border-color:#3b0a0c}
+#wcard .x{position:sticky;float:right;top:0;z-index:1;width:44px;height:44px;margin:0 0 -44px;border-radius:50%;background:#24190bcc;color:#f6ecd0;font:26px/1 Archivo,Arial,sans-serif}
+#wcard .wa{color:#8e2430;font-weight:700}
+.ml{display:flex;gap:7px;flex-wrap:wrap}.ml button{flex:1 1 40%;text-align:left;padding:8px 11px;min-height:52px;border-radius:5px;background:#fbf4dd;border:1px solid #b99c64;color:#24190b}.ml b{font:400 18px/1.1 "Abril Fatface",Didot,Georgia,serif;display:block}.ml .gr{background:#6b181b;border-color:#3b0a0c;color:#fff6da;flex-basis:100%}#wcard .ml .gr small{color:#f0cf8a}.ml .ok{opacity:.62;background:#d8c594;color:#24190b}#wcard .ml .ok small{color:#4d3516}
+.fo{display:flex;gap:8px;margin-bottom:9px}.fo span{flex:1;padding:5px 11px;border-radius:4px;color:#fff;font-size:16px}.fo b{font-size:20px}.fo .F{background:#a3202c}.fo .P{background:#1f3f6b;text-align:right}
+figure{margin:-12px -16px 10px;position:relative;background:#24190b}figure img{display:block;width:100%;height:clamp(120px,24vh,230px);object-fit:cover;object-position:50% 45%}figcaption{position:absolute;right:0;bottom:0;padding:3px 9px;background:#24190bc9;color:#f3e7c4;font:13px/1.25 Archivo,Arial,sans-serif;max-width:88%}
+#sheet figure{margin:-22px -20px 14px}#sheet .dep{background:#f6eed6;border:1px solid #b99c64;outline:1px solid #b99c64;outline-offset:-6px;padding:16px 18px 8px;margin:0 0 14px;font:18px/1.42 "Old Standard TT",Georgia,serif}.dep small{font-size:15px;font-style:italic}#sheet .dep h2{font-size:28px;margin:2px 0 8px}
+.res{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.res span{background:#efe7cd;border-radius:6px;padding:6px 10px;font-size:15px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}.tabs button{flex:none;height:44px;padding:0 12px;border-radius:6px;background:#e7e1cf;font-weight:600;font-size:14px}.tabs .on{background:var(--side);color:#fff}
+.un{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:10px 0;border-top:1px solid #ddd5bd}.un>div{grid-column:1/-1}.un small{display:block;font-size:13px;font-weight:400}.un .st{font-style:normal;float:right;margin-top:-38px;color:#a87a12}.un .bar{background:#ded6bf;margin-top:4px}.un .bar i{background:var(--side)}
+.un button{height:46px;border-radius:6px;background:var(--deep);color:#fff;font-weight:600;font-size:14px;line-height:1.1}.un button:disabled{background:#cfc8b3;color:#5d5747}
+@media(min-width:900px),(max-height:520px){#wcard{inset:74px 0 0 auto;width:min(400px,46%);max-height:none;border-top:0;border-left:3px solid #6b4520}#wmap{width:calc(100% - min(400px,46%))}#wres{position:absolute;top:0;left:200px;padding:13px 14px;gap:18px}#world header{height:48px}#wcard{top:48px}#wcard .ml button{flex-basis:100%}}
+@media(max-width:899px) and (max-height:520px){#world .row{height:46px}#wres{left:172px;gap:10px;font-size:13px}#wres b{font-size:14px;margin-right:3px}}
+.shop{background:#f1e6c4;padding:10px!important;border-radius:6px;margin-bottom:10px}
+body.camp #hud,body.camp #panel,body.camp #zoom,body.camp #feed,body.camp #tip,body.camp #c{display:none}
+body.menu #hud,body.menu #panel,body.menu #zoom,body.menu #feed,body.menu #tip,body:not(.menu) #start{display:none}
+#tip:not([hidden])~#feed,body:has(#tip:not([hidden])) #feed{display:none}
+@media(max-height:520px){.row{height:42px}.row button{height:36px}#vps{height:26px}#feed{top:74px}#zoom{top:74px}#panel{padding:6px 12px}#panel p{margin:0 0 5px}.title{padding:10px 20px 8px}h1{font-size:34px;margin-bottom:4px}.title p{max-width:none;font-size:15px}.sides{min-height:225px}.side{padding:8px 14px 10px;gap:5px}.side svg{min-height:64px}.side em{padding:10px}.opts{padding:8px}.btns button{height:44px}#tip{top:80px}#feed{top:80px}#zoom{top:80px}.head h2{display:inline;font-size:18px}.head p{display:inline;margin-left:10px}.bars{grid-template-columns:auto 1fr auto 1fr auto 1fr auto auto;margin-bottom:5px}.ord{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#vps .prog{animation:none}}
+
+#phase{position:fixed;left:8px;right:60px;top:93px;max-width:440px;text-align:left;background:#fffdf5;color:var(--ink);border-radius:8px;padding:10px 14px 11px;box-shadow:0 2px 14px #0005}
+#phase b{display:block;font:400 19px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}#phase span{font-size:15px;line-height:1.3;display:block}#phase.F{background:#f8dcd9}#phase.P{background:#d9e4f4}
+body:has(#phase:not([hidden])) #feed{display:none}body:has(#tip:not([hidden])) #phase{display:none}
+#faits{position:fixed;right:8px;bottom:120px;display:grid;gap:6px;justify-items:end;pointer-events:none}
+#faits button{pointer-events:auto;min-height:44px;max-width:220px;padding:6px 12px;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:700;font-size:14px;line-height:1.15;text-align:left;box-shadow:0 1px 6px #0005}
+body.camp :is(#phase,#faits),body.menu :is(#phase,#faits){display:none}
+#plan{display:block;width:100%;height:auto;border-radius:7px;margin:4px 0 12px}
+.dt{font-weight:600}h3.F{color:#a3202c}h3.P{color:#1f3f6b}
+.corpsl{list-style:none;padding:0}.corpsl li{padding:6px 0;border-top:1px solid #ddd5bd;font-size:15px}.corpsl i{font-style:normal;float:right;font-variant-numeric:tabular-nums}
+details{border-top:1px solid #ddd5bd}summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}summary::before{content:"+";width:22px;font-size:20px}details[open] summary::before{content:"−"}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}th{font-size:13px;text-align:right;font-weight:600;padding:4px 0 4px 6px}td{border-top:1px solid #e3dcc6;padding:6px 0 6px 6px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}td em{font-style:normal;color:#a3202c;font-size:13px}
+.jrn{list-style:none;padding:0;margin:0 0 10px;font-size:14px;line-height:1.35}.jrn li{padding:5px 0;border-top:1px solid #e3dcc6}.jrn .phase{background:#f3ead0;padding-inline:8px}
+#sheet .stick{position:sticky;bottom:-20px;background:#fffdf5;padding:10px 0 20px;margin-bottom:-20px}
+@media(max-height:520px){#phase{top:80px}}
+#phase i{display:block;font-style:normal;font-weight:600;font-size:13px;color:#8a5a10;margin-bottom:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--side);font:400 26px/1.2 "Abril Fatface",Didot,Georgia,serif;text-align:center;padding:20px}
+@media(max-height:520px){#sheet .stick{position:static;margin-bottom:0;padding-bottom:0}}
+
+/* bois et parchemin : le camp ne se lit plus que dans les accents */
+#hud,#panel{background:var(--wood);color:#f3e7c4}#hud{border-bottom:2px solid #b8893a}#panel{border-top:2px solid #b8893a;box-shadow:0 -3px 14px #0006}
+.row button,#panel .btns button,#day,.bar{background:#1d1109}#panel .btns button{border:1px solid #6b4a24}#panel .btns .on,#panel .btns .go{background:linear-gradient(#e9c76a,#b98a2c);color:#24190b;border-color:#24190b}#pause.on{background:linear-gradient(#e9c76a,#b98a2c)}#vps{background:#1d1109}
+#sheet>div,#phase{background:var(--paper);border:1px solid #6b4520;border-radius:6px}#sheet .btns button{background:var(--wood);border:1px solid #1d1109}#sheet .btns .go{background:linear-gradient(#8f2226,#611417);color:#fff6da!important;border-color:#3b0a0c}
+#sheet p,#phase span{font-family:"Old Standard TT",Georgia,serif;font-size:17px}#phase span{font-size:16px}
+#zoom button{background:var(--paper);border:1px solid #6b4520}#faits button{background:linear-gradient(#e9c76a,#b98a2c);border:1px solid #24190b}
+#start{background:radial-gradient(120% 60% at 50% 0,#e8cf8a,#c79f4a)}
+.res span{background:#fbf4dd;border:1px solid #c9b27c}.un button:not(:disabled){background:var(--wood)}
+#sheet .stick{background:#e6d5a6}#sheet tr,#sheet .jrn .phase{background:none}
+
+/* acier sombre et cuivre, dans l'esprit des écrans de Civil War */
+#world{background:#0d090b}#world header{background:linear-gradient(90deg,#3a2415,#a86a3c 50%,#3a2415);border-bottom:1px solid #6e6a64}#world header .row{color:#ffe0a0}#wres{color:#f3e2bf}
+#wcard{color:#d6c8aa;background:var(--paper);border-top:2px solid #6e6a64}#wcard small{color:#b98a58}#wcard h2,.ml b{color:#eed9ad}#wcard b{color:#eed9ad}#wcard .btns button{background:linear-gradient(#5a544a,#36322c);border:1px solid #87806f;color:#efe3c4}#wcard .btns .go{background:linear-gradient(#a5502c,#5f2a14);border-color:#d2935c}#wcard .btns small{color:#cdbf9c}#wcard .wa{color:#ef8a6a}#wcard li{border-color:#5a5349}#wcard .up::before{color:#8fc06a}#wcard .dn::before{color:#ef7a5e}
+.ml button{background:#39342e;border-color:#6e6759;color:#e8dcbd}.ml .gr{background:linear-gradient(#7a2018,#4a120d);border-color:#c98a52}.ml .ok{background:#28241f}#wcard .ml .ok small{color:#a08a66}.fo b{color:#fff!important}
+.iss{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px;text-align:center}.iss>div{background:#161311;border:1px solid #4d473e;padding:6px 2px 8px}.iss b{display:block;font:400 17px/1.3 "Abril Fatface",Georgia,serif;border-bottom:1px solid #4d473e;margin-bottom:4px}.iss span{display:block;font-size:18px;line-height:1.15;color:#eadcb8;padding-top:3px}#wcard .iss small{font-size:13px;font-weight:400;color:#a5977a}.iss .up{color:#8fc06a}.iss .dn{color:#ef7a5e}#wcard .iss span::before{content:none}
+#hud,#panel{border-color:#6e6a64}.row button,#panel .btns button{background:linear-gradient(#4a453d,#2b2823);border:1px solid #6e6759}#panel .btns .on,#panel .btns .go,#pause.on{background:linear-gradient(#e2a35c,#9c5c2a);color:#1b120a}
+#sheet>div,#phase{border:2px solid #6e6a64;border-radius:3px;color:#d6c8aa}#sheet h2,#sheet h3,#sheet b,#phase b{color:#eed9ad}h3.F{color:#f08a7c!important}h3.P{color:#9dbbea!important}#phase i{color:#d79a5c}#phase.F{background:linear-gradient(#4a2420,#241413)}#phase.P{background:linear-gradient(#22324c,#141b28)}
+#sheet .btns button{background:linear-gradient(#5a544a,#36322c);border:1px solid #87806f;color:#efe3c4}#sheet .btns .go{background:linear-gradient(#a5502c,#5f2a14);border-color:#d2935c}#sheet .stick{background:#1d1a18}
+.loss div,.un .bar{background:#14110f}.un .bar i{background:#b9834a}.un,.corpsl li,details,td,.jrn li{border-color:#4d473e!important}td em{color:#f08a7c}.jrn .phase{background:#39342e!important}.un .st{color:#e2a35c}.tabs button{background:#39342e;border:1px solid #6e6759}.tabs .on{background:linear-gradient(#a86a3c,#6b3f20);color:#ffe9bd}.res span,.shop{background:#161311!important;border:1px solid #4d473e}.un button:disabled{background:#28241f;color:#8d836e}.un button:not(:disabled){background:linear-gradient(#5a544a,#36322c);border:1px solid #87806f}
+#sheet .dep{background:#efe2bd;color:#24190b;border-color:#b99c64}#sheet .dep h2{color:#24190b}#zoom button{color:#efe3c4;border:1px solid #6e6759}#feed button{background:#1d1a18ee;color:#e8dcbd;border-left:4px solid #8d836e}#feed .F{background:#2c1513ee;border-color:#d2473f}#feed .P{background:#141d2dee;border-color:#5b86c4}
+#world header{background:linear-gradient(90deg,#2c1b10,#7a4a28 50%,#2c1b10)}
+#wcard .iss small{display:inline;margin-left:4px}.iss span{white-space:nowrap}@media(max-width:380px){.iss span{font-size:16px}#wcard .iss small{margin-left:2px;font-stretch:80%}}
+@media(min-height:521px){#sheet .stick{bottom:-23px;padding-bottom:24px;margin-bottom:-23px}}
+
+#panel .btns .chg{flex:1.6 1 96px;background:linear-gradient(#b8412a,#6d1c10);border-color:#e08a5a;color:#fff3d8;font-size:16px}#panel .btns .chg small{color:#ffd9a8}#panel .btns .chg.on{background:linear-gradient(#ffb257,#c25a1c);color:#24120a;border-color:#fff0c8}#panel .btns .chg.on small{color:#24120a}#panel .btns .chg[aria-disabled]{background:linear-gradient(#4a453d,#2b2823);border-color:#6e6759;color:#b9ae98}#panel .btns .chg[aria-disabled] small{color:#b9ae98}
+
+#cadre i{display:block;width:22px;height:18px;margin:auto;border:2px dashed #efe3c4;border-radius:2px}#zoom #cadre.on{background:linear-gradient(#ffb257,#c25a1c)}#cadre.on i{border-color:#24120a}
+@media(max-height:520px){#zoom{grid-auto-flow:column}}
+#feed.libre,#feed.libre button{pointer-events:none}
+
+/* le camp : brigades, technologies, politique */
+#wres{flex-wrap:wrap;gap:1px 14px;justify-content:flex-start}@media(max-width:520px){#wres{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between}}
+#sheet .camp3 .res{position:sticky;top:-22px;z-index:2;background:#1d1a18;margin:-22px -20px 8px;padding:10px 20px 8px;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2px 10px;border-bottom:1px solid #4d473e}.camp3 .res span{background:none!important;border:0;padding:0;font-size:14px}.camp3 .res b{margin-right:4px;color:var(--gold)!important}
+.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.t3 button{padding:0 4px}
+.br{display:flex;gap:6px;border-top:1px solid #4d473e;padding:8px 0}.br>button{border-radius:4px;color:#efe3c4}.bt{flex:1;display:flex;gap:10px;text-align:left;padding:4px;align-items:center}.bt>span{flex:1}.bt b{font-size:17px}.bt small,.of small{display:block;font-size:14px;line-height:1.3;color:#b9ae98}.bt .st{font-style:normal;float:right;color:#e2a35c}.bt .bar{display:block;margin-top:5px;background:#14110f}.bt .bar i{background:#b9834a}.br>button+button{flex:0 0 88px;background:linear-gradient(#5a544a,#36322c);border:1px solid #87806f;font-weight:600;font-size:14px;line-height:1.15}.br small{font-weight:400}.br button:disabled{opacity:.5}.br button+button small{display:block;font-size:13px}
+.po{flex:none;width:64px;height:64px;border-radius:4px;border:1px solid #87806f;display:block}.neu{color:var(--gold)!important;font-weight:600!important}
+.ret{height:44px;padding:0 10px 0 0;color:#e2a35c;font-weight:600}.of{display:flex;gap:12px;background:#161311;border:1px solid #4d473e;border-radius:4px;padding:10px}.of .po{width:92px;height:92px}.of>div{flex:1}.of>div>b{font:400 20px/1.15 "Abril Fatface",Georgia,serif}.x2{margin-top:6px;background:#000!important}.x2 i{background:var(--gold)!important}
+.dn3{margin-top:8px;display:grid;gap:5px;font-size:15px}.pu{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pu i{font:600 13px/1.2 Archivo,Arial,sans-serif;padding:3px 7px;border-radius:3px;background:#2d3a22;color:#b7dd95}.pu .dn{background:#46211a;color:#f5ab94}#sheet p .pu{display:inline-flex;vertical-align:middle;margin:0 0 0 4px}
+.its{display:grid;gap:6px;margin-bottom:8px}@media(min-width:560px){.its{grid-template-columns:1fr 1fr}}.it{display:block;text-align:left;padding:10px 12px;border-radius:4px;background:linear-gradient(#3f3a33,#2b2723);border:1px solid #6e6759;color:#d6c8aa;min-height:48px}.it b{font-size:16px}.it em{float:right;font-style:normal;font-weight:600;font-size:14px;color:var(--gold);margin-left:8px}.it small{display:block;font:15px/1.35 "Old Standard TT",Georgia,serif;margin-top:5px;color:#c9bc9e}.it:disabled{background:#1a1715;border-color:#4d473e}.it.on{border:2px solid var(--gold);background:#2f281c}.it.neuf{border-color:var(--gold)}.ver,.it .ver{color:#f0a184!important;font-weight:700}
+.c1{margin-top:8px!important}#sheet .btns button:disabled{opacity:.45}
+.tr{position:relative;display:grid;grid-template:auto repeat(5,82px)/repeat(3,minmax(0,1fr))}.tr svg{grid-area:2/1/7/4;width:100%;height:100%;grid-row:2/7;grid-column:1/4}.tr path{stroke:#5a5349;stroke-width:3;vector-effect:non-scaling-stroke;fill:none}.tr path.ok{stroke:var(--gold)}.tr h3{margin:4px 0;text-align:center}
+.tr button{margin:8px 5px;position:relative;border-radius:4px;border:1px solid #57503f;background:#1a1715;color:#d6c8aa;padding:3px 4px;line-height:1.12}.tr b{display:block;font-size:14px;font-stretch:85%;overflow-wrap:break-word}.tr small{font-size:13px;color:#a5977a}.tr .pos{background:linear-gradient(#5a544a,#36322c);border-color:#a5977a}.tr .pos small{color:var(--gold)}.tr .ok{background:linear-gradient(#7a5a26,#4d3714);border-color:var(--gold)}.tr .ok small{color:#ffe9bd}.tr .on{outline:3px solid #fff3d8;outline-offset:1px}
+#sheet .det{border-top:1px solid #6e6a64;margin-top:8px;padding-top:12px}#sheet .det h2{font-size:22px;margin-bottom:4px}#sheet .det p{margin-bottom:6px}#sheet .det .btns{margin-top:8px}.shop{grid-template-columns:1fr 1fr!important}.shop button{height:54px!important}
+.ofl{list-style:none;padding:0!important}.ofl .up::before{content:"▲ ";color:#8fc06a}.ofl .dn::before{content:"▼ ";color:#ef7a5e}
+.br{flex-wrap:wrap}.br .bt{flex:1 1 100%}.br>button+button{flex:1 1 100%;height:44px}.br button+button small{display:inline;margin-left:6px}.its{align-items:start}
+@media(max-width:899px) and (max-height:520px){#wdate{font-size:17px}#wres{left:158px;gap:9px}}
+@media(min-width:700px){#sheet>div:has(.camp3){max-width:760px}}
+
+/* écran d'armée plein écran, dans l'esprit du camp de Civil War : bandeau de cuivre, corps, écussons, fiche */
+#sheet:has(.camp3){padding:0;background:#0b0709}#sheet>div:has(>.camp3){max-width:none!important;width:100%;height:100%;padding:0;border:0;border-radius:0;overflow:hidden;background:linear-gradient(90deg,#3a0f12d9,#0d090be6 34%,#0d090be6 66%,#101c38d9),url(carte.webp) 50% 40%/cover}
+.camp3{height:100%;display:flex;flex-direction:column}.camp3>header{flex:none;background:linear-gradient(90deg,#2c1b10,#8a5530 50%,#2c1b10);border-bottom:1px solid #d2935c;padding:0 14px 8px;position:relative;box-shadow:0 3px 12px #000a}
+#sheet .camp3>header h2{font-size:23px;line-height:46px;margin:0;text-align:center;color:#ffd98f}.camp3>header .x{position:absolute;right:8px;top:1px;margin:0;color:#ffe0a0}
+#sheet .camp3 .res{position:static;margin:0 auto;padding:0;background:none;border:0;max-width:620px}
+.cs{flex:1;overflow:auto;padding:12px 14px 20px;overscroll-behavior:contain}.fbr{max-width:920px;margin:0 auto}
+.camp3>nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px));background:#0d090b;border-top:1px solid #6e6a64;justify-content:center}.camp3>nav button{height:46px;font:400 17px/1 "Abril Fatface",Georgia,serif;color:#b9ae98;border-block:1px solid #57503f;position:relative}.camp3>nav .on{background:linear-gradient(90deg,#3f2f16,#6b4d1d);color:#ffe0a0;border-right:4px solid #ffb84d}.camp3>nav i{font:700 13px/20px Archivo,Arial,sans-serif;background:var(--gold);color:#1b120a;border-radius:10px;padding:0 6px;margin-left:6px;display:inline-block}
+.cl{display:flex;gap:6px;overflow-x:auto;margin:-2px -14px 10px;padding:2px 14px}.cl button{flex:none;display:flex;gap:9px;align-items:center;text-align:left;padding:4px 14px 4px 4px;background:#141011d9;border-block:1px solid #57503f;color:#d6c8aa}.cl .po{width:46px;height:46px}.cl b{display:block;font:400 17px/1.15 "Abril Fatface",Georgia,serif;white-space:nowrap}.cl small{font-size:13px;color:#a5977a;white-space:nowrap}.cl .on{background:linear-gradient(90deg,#4a2a17,#8a4f28);border-right:4px solid #ffb84d}.cl .on small{color:#f0d6a4}
+.fc{background:linear-gradient(#2e2b26e6,#1c1a17e6);border:1px solid #6e6a64;outline:1px solid #2b2823;padding:12px;margin-bottom:12px}.ft{display:flex;gap:12px;align-items:center}#sheet .ft h2{font-size:23px;margin:0}.ft small,.fs small{color:#b9ae98;font-size:14px}
+.fs{display:grid;grid-template-columns:2fr 1fr 1fr;margin:8px 0;border-block:1px solid #4d473e;padding:7px 0;text-align:center}.fs b{display:block;font:400 24px/1.1 "Old Standard TT",Georgia,serif}.rc h4{margin:0;font:400 16px/1.3 "Abril Fatface",Georgia,serif;color:#a5977a}#sheet .rc p{font-size:15px;margin:0 0 4px}#sheet .fc .btns{margin-top:6px}
+.dv h3{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #6b5a3c;margin:14px 0 8px!important;padding-bottom:3px}.dv h3 span{font:400 19px/1.2 "Abril Fatface",Georgia,serif;color:#e2a35c}.dv h3 small{color:#b9ae98;font-size:14px;font-weight:400}
+.bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}.bc{position:relative;display:grid;grid-template-columns:38px 1fr;column-gap:8px;align-content:start;text-align:left;padding:7px;background:linear-gradient(#262120f0,#151213f0);border:1px solid #57503f;color:#e8dcbd}.bc.bas{border-color:#a8432f;background:linear-gradient(#3a1915f0,#1c100ff0)}
+.ecu{position:relative;display:block;width:36px}.ecu svg{display:block;width:36px;height:42px}.ecu .f{fill:#8b7f5c;stroke:#d9cca0;stroke-width:1.5}.ecu g{fill:none;stroke:#1c1812;stroke-width:2.600}.ecu i{font:normal 11px/1 Arial;color:var(--gold);position:absolute;left:0;right:0;bottom:-5px;text-align:center;text-shadow:0 0 3px #000,0 0 2px #000}
+.bn small{display:block;font-size:14px;line-height:1.15;min-height:32px;padding-right:2px;color:#d6c8aa;overflow-wrap:anywhere}.bn b{font:400 22px/1 "Old Standard TT",Georgia,serif;color:#fff3d8!important}.bn em{font-style:normal;font-size:13px;color:#a5977a;margin-left:5px}
+.gal{position:absolute;right:7px;top:41px;background:#1d2c4d;border:1px solid #57688f;color:#dfe6f5;height:18px;min-width:26px;padding:0 4px;font:12px/16px Arial;text-align:center;display:flex;gap:3px;justify-content:center;align-items:center}.P .gal{background:#46201e;border-color:#96605a}.gal b{width:9px;height:4px;background:#dfe6f5}
+.bc>.bar{grid-column:1/-1;margin:7px 0 5px;height:5px;background:#000}.bc>.bar i{background:#b9834a}.bc.bas>.bar i{background:#d2553d}.bw{grid-column:1/-1;display:block}.bw small{display:block;font-size:13px;line-height:1.2;color:#b9ae98}.bw .im{width:100%;height:34px;object-fit:contain;display:block;margin-bottom:3px}.don{grid-column:1/-1;margin-top:5px;background:var(--gold);color:#1b120a;font-weight:700;font-size:13px;text-align:center;padding:2px}
+.ht{display:flex;gap:12px;align-items:center;margin-bottom:8px}#sheet .ht h2{margin:0}
+.it.wp{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:3px 12px;align-items:start;padding:8px}.wp .wi{grid-row:1/4;align-self:stretch;min-height:88px;background:radial-gradient(#57513f,#26231c);border:1px solid #6e6759;display:grid;place-items:center;padding:6px}.wi:empty{display:none}.wp .im{width:100%;max-height:96px;object-fit:contain}.wp b{line-height:1.2}.wp em{float:none;margin:0}.wp .pu,.wp>small{grid-column:1/-1}.wp .ms{grid-column:2}.it.fer .im{filter:grayscale(1) brightness(.6)}
+.ms{display:grid;gap:3px}.ms>span{display:grid;grid-template-columns:62px 1fr auto;gap:6px;align-items:center}.it .ms small{margin:0;font:13px/1.2 Archivo,Arial,sans-serif;color:#a5977a}.ms i{height:6px;background:#000;display:block}.ms u{display:block;height:100%;background:#d2935c}.it .ms em{font-size:13px;font-weight:400;color:#d6c8aa}
+.it.kt .im,.it .gd{float:left;width:92px;height:74px;object-fit:cover;margin:0 12px 4px 0;border:1px solid #6e6759}.it.kt,.it:has(.gd){display:flow-root}.its{align-items:stretch}
+.tk{max-width:920px;margin:0 auto}.tr{grid-template-rows:auto repeat(5,116px)}.tr button{overflow:hidden;padding:0 3px 4px}.tr .im{display:block;width:calc(100% + 6px);height:46px;object-fit:cover;margin:0 -3px 3px}.tr .non .im{filter:grayscale(1) brightness(.55)}#sheet .det{position:sticky;bottom:-20px;background:#1d1a18;border:1px solid #6e6a64;padding:10px 12px 12px;display:flex;gap:12px;box-shadow:0 -6px 18px #000a}.det>div{flex:1}.det>.gd{width:96px;height:96px;object-fit:cover;border:1px solid #6e6759}
+.cr{margin-top:14px;font-size:14px}.cr li{font-size:14px}
+@media(min-width:900px){.camp3>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 60px 0 20px}.camp3>header h2{grid-column:2;grid-row:1}#sheet .camp3 .res{grid-column:3;grid-row:1;margin:0 0 0 auto}.org{display:grid;grid-template-columns:210px minmax(0,1fr) 290px;gap:18px;max-width:1400px;margin:0 auto}.cl{flex-direction:column;margin:0;padding:0}.fc{grid-column:3;grid-row:1;align-self:start;position:sticky;top:0}.dv{grid-column:2;grid-row:1}.dv h3:first-child{margin-top:0!important}.camp3>nav{grid-template-columns:repeat(3,220px)}.tk{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:20px;align-items:start}#sheet .det{top:0;bottom:auto;flex-direction:column;margin-top:34px}.det>.gd{width:100%;height:180px}}
+@media(max-height:520px){#sheet .camp3>header h2{line-height:32px;font-size:19px}.camp3>header{padding-bottom:4px}.camp3>header .x{height:34px}#sheet .camp3 .res{display:flex;gap:0 12px;font-size:13px}.camp3>nav{padding-block:4px}.camp3>nav button{height:38px}#sheet .det{position:static}}
+.bn small{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bn em{display:block;margin:0;line-height:1.1}.gal{top:27px}.fc .btns button{height:auto!important;min-height:48px;padding:5px 6px!important}
+@media(min-width:640px) and (max-width:899px){.org{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:0 14px}.cl{grid-column:1/3}.dv{grid-column:1;grid-row:2;min-width:0}.fc{grid-column:2;grid-row:2;align-self:start;position:sticky;top:0}.dv h3:first-child{margin-top:0!important}}
+@media(max-width:380px){.camp3>nav button{font-size:16px}}
+#sheet [data-tec] .ob,#sheet .it .gd.ob,#sheet .it.kt .ob,#sheet .det>.ob{object-fit:contain;background:#1b1815;padding:3px}#sheet .it:has(.gd) small,#sheet .it.kt small{overflow:hidden}

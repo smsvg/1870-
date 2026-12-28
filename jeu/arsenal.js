@@ -1,0 +1,165 @@
+// L'arsenal : armes et matériel de chaque brigade, arbre des technologies, appuis politiques et officiers.
+// Données et calculs seulement, sans navigateur : tourne aussi dans Node. L'écran est dans campagne.js.
+// Effets (fx) : p feu, r portée (multiplicateurs), rb portée en mètres pour une troupe qui ne tirait pas, sp vitesse, ml corps à corps,
+// cv pertes subies, mo sang-froid, wd fatigue, rl ralliement, del délai des ordres, dig retranchement, am part des blessés qui reviennent, xpt apprentissage.
+(function (root) {
+  'use strict';
+  const ADD = { am: 1, rb: 1 }; // ces deux effets ne se multiplient pas
+  function mix(...l) { const o = {}; for (const f of l) if (f) for (const k in f) o[k] = k === 'rb' ? Math.max(o[k] || 0, f[k]) : ADD[k] ? (o[k] || 0) + f[k] : Math.round((o[k] || 1) * f[k] * 1e4) / 1e4; return o; }
+
+  // ---------- Armes ----------
+  // c : prix en matériel ; ch : chapitre à partir duquel l'arme existe sur le front ; t : technologie requise ; pour / sauf : troupes concernées
+  const MOB = /^(Mobiles|Garde nationale|Volontaires)/, MBS = /^Mobilisés/, BAV = /bavar/;
+  const ARMES = {
+    F: {
+      inf: [
+        { id: 'tab', n: 'Fusil à tabatière', c: 0, pour: MOB, fx: { r: .68, p: .95 }, h: 'Ancien fusil à percussion transformé en 1867, gros calibre et courte portée. La garde mobile l’a souvent reçu faute de Chassepot.' },
+        { id: 'spr', n: 'Fusil Springfield', c: 0, pour: MBS, fx: { r: .75, p: .72 }, h: 'Surplus de la guerre de Sécession, chargé par la bouche. Les mobilisés bretons du camp de Conlie en ont touché, souvent en mauvais état.' },
+        { id: 'cha', n: 'Chassepot modèle 1866', c: 0, cx: 1, fx: {}, h: 'Le meilleur fusil de la guerre : calibre 11 mm, hausse jusqu’à 1 200 m, contre 600 m pour le Dreyse.' },
+        { id: 'rem', n: 'Remington égyptien', c: 2, ch: 4, t: 'arme', fx: { r: .92, p: 1.16 }, h: 'Fusil américain à cartouche métallique, commandé par l’Égypte et cédé à la France. Les premiers arrivent à Brest en octobre 1870.' },
+        { id: 'spe', n: 'Carabine Spencer', c: 3, ch: 4, t: 'rep', fx: { r: .62, p: 1.75, ml: 1.1 }, h: 'Arme à répétition de sept coups, achetée aux États-Unis. Redoutable de près, inutile de loin.' }],
+      cav: [
+        { id: 'sab', n: 'Sabre modèle 1822', c: 0, fx: {}, h: 'Le sabre de la cavalerie légère. Tout se joue au choc.' },
+        { id: 'lan', n: 'Lance', c: 1, fx: { ml: 1.15, wd: 1.1 }, h: 'L’arme des lanciers de la ligne et de la Garde.' },
+        { id: 'cca', n: 'Chassepot de cavalerie', c: 2, t: 'cart', fx: { rb: 600 }, h: 'Version allégée du modèle 1866, portée par les hussards et les chasseurs. La troupe peut tirer à l’arrêt.' },
+        { id: 'csp', n: 'Carabine Spencer', c: 3, ch: 4, t: 'rep', fx: { rb: 480, p: 1.6 }, h: 'La carabine à sept coups de la cavalerie nordiste, débarquée à Brest et au Havre à l’automne 1870.' }],
+      art: [
+        { id: 'c4', n: 'Canon de 4 rayé', c: 0, fx: {}, h: 'Bronze, chargé par la bouche, système La Hitte de 1858. Léger, mais ses fusées éclatent à des distances fixes.' },
+        { id: 'c12', n: 'Canon de 12 rayé', c: 3, t: 'lourd', fx: { p: 1.2, r: 1.1, sp: .85 }, h: 'La pièce lourde des réserves d’artillerie. Obus trois fois plus gros, attelages plus lents.' },
+        { id: 'c7', n: 'Canon de 7 de Reffye', c: 4, ch: 5, t: 'siege', fx: { p: 1.35, r: 1.35 }, h: 'Enfin un canon se chargeant par la culasse. Paris en fond pendant le siège, payés par souscription.' }],
+      mit: [
+        { id: 'ref', n: 'Mitrailleuse de Reffye', c: 0, fx: {}, h: '25 canons dans un fût de bronze, environ 100 coups par minute, efficace jusque vers 1 800 m.' },
+        { id: 'bol', n: 'Mitrailleuse Bollée', c: 2, ch: 5, t: 'arme', fx: { p: 1.15 }, h: 'Trente canons, construite au Mans pour l’armée de la Loire.' },
+        { id: 'gat', n: 'Mitrailleuse Gatling', c: 3, ch: 7, t: 'rep', fx: { p: 1.3, sp: 1.15, r: .9 }, h: 'La mitrailleuse américaine à manivelle. Environ 25 pièces servent dans l’armée française, notamment au Mans.' }]
+    },
+    P: {
+      inf: [
+        { id: 'pod', n: 'Fusil Podewils', c: 0, pour: BAV, fx: { r: 1.2, p: .9 }, h: 'Le fusil de la plupart des Bavarois en 1870 : ancien modèle à percussion, transformé pour se charger par la culasse.' },
+        { id: 'dre', n: 'Dreyse modèle 1862', c: 0, sauf: BAV, fx: {}, h: 'Le fusil à aiguille prussien, calibre 15,4 mm. Fiable, mais dépassé en portée par le Chassepot.' },
+        { id: 'm65', n: 'Dreyse modèle 1865', c: 2, t: 'arme', sauf: BAV, fx: { r: 1.27, p: 1.02 }, h: 'La version des chasseurs : canon soigné et hausse portée à 678 m, contre 527 m pour le fusil de ligne.' },
+        { id: 'wer', n: 'Fusil Werder modèle 1869', c: 3, t: 'arme', pour: BAV, fx: { r: 1.35, p: 1.18 }, h: 'Surnommé le fusil éclair. Quatre bataillons bavarois seulement l’ont reçu avant la guerre.' },
+        { id: 'chp', n: 'Chassepot de prise', c: 3, ch: 4, t: 'rep', fx: { r: 1.7, p: .88 }, h: 'Sedan et Metz ont livré des centaines de milliers de Chassepots. Des troupes allemandes s’en servent dès l’automne.' }],
+      cav: [
+        { id: 'sab', n: 'Sabre modèle 1852', c: 0, fx: {}, h: 'Le sabre réglementaire de la cavalerie prussienne.' },
+        { id: 'lan', n: 'Lance de uhlan', c: 1, fx: { ml: 1.15, wd: 1.1 }, h: 'Hampe de bois et flamme noire et blanche, l’arme des régiments de uhlans.' },
+        { id: 'cm57', n: 'Carabine Dreyse modèle 1857', c: 2, t: 'cart', fx: { rb: 420 }, h: 'La carabine à aiguille des hussards et des dragons. La troupe peut tirer à l’arrêt.' }],
+      art: [
+        { id: 'k4', n: 'Krupp de 4 livres C/64', c: 0, fx: {}, h: 'Acier, chargé par la culasse, obus percutants, portée maximale 3 500 m. Le meilleur canon de campagne de 1870.' },
+        { id: 'k6', n: 'Krupp de 6 livres C/61', c: 3, t: 'lourd', fx: { p: 1.18, r: 1.06, sp: .85 }, h: 'La pièce lourde des batteries à pied, calibre 9 cm. Plus puissante et plus lente.' },
+        { id: 'k12', n: 'Pièce de siège de 12 cm C/64', c: 4, ch: 5, t: 'siege', fx: { p: 1.32, r: 1.3, sp: .6 }, h: 'Canon de siège. Sur la Lisaine, des pièces de ce type prises au siège de Belfort arrêtent Bourbaki.' }],
+      mit: []
+    }
+  };
+  const armes = (side, u) => ARMES[side][u.type].filter(a => (!a.pour || a.pour.test(u.name)) && (!a.sauf || !a.sauf.test(u.name)));
+  const base = (side, u) => armes(side, u)[0], arme = (side, u, id) => armes(side, u).find(a => a.id === id) || base(side, u);
+  const prix = (side, u, a) => !a ? 0 : a === base(side, u) ? 0 : a.cx || a.c; // l'arme d'origine est gratuite
+
+  // ---------- Matériel ----------
+  const KITS = [
+    { id: 'sac', ty: 'inf', n: 'Sac allégé', c: 1, fx: { sp: 1.1, wd: .8 }, h: 'Les hommes déposent le havresac, près de 30 kg avec l’arme, et ne gardent que cartouches et biscuit.' },
+    { id: 'outils', ty: 'inf', n: 'Outils portatifs', c: 2, t: 'genie', fx: { dig: 2, cv: .94 }, h: 'Pelles et pioches portées par la troupe. Elle se retranche deux fois plus vite.' },
+    { id: 'cart', ty: 'inf', n: 'Cartouches en réserve', c: 2, t: 'cart', fx: { p: 1.1 }, h: 'Des voitures de munitions suivent la brigade au lieu de rester au parc.' },
+    { id: 'ambu', ty: 'inf', n: 'Ambulance divisionnaire', c: 2, t: 'sante', fx: { am: .22 }, h: 'Chirurgiens, brancards et voitures, sous le brassard de la convention de Genève de 1864.' },
+    { id: 'cuir', ty: 'cav', n: 'Cuirasse', c: 2, fx: { cv: .84, sp: .93 }, h: 'Plastron et dossière d’acier, encore portés par les cuirassiers des deux armées.' },
+    { id: 'rem', ty: 'cav', n: 'Chevaux de remonte', c: 1, fx: { wd: .75, sp: 1.06 }, h: 'Des chevaux frais tirés des dépôts de remonte.' },
+    { id: 'attel', ty: 'art', n: 'Attelages à huit chevaux', c: 1, t: 'cart', fx: { sp: 1.28 }, h: 'Deux chevaux de plus par pièce, pour changer de position sans traîner.' },
+    { id: 'gab', ty: 'art', n: 'Gabions et épaulements', c: 2, t: 'genie', fx: { cv: .8 }, h: 'Paniers d’osier remplis de terre et levées de terre devant les pièces.' },
+    { id: 'cais', ty: 'art', n: 'Caissons supplémentaires', c: 2, t: 'cart', fx: { p: 1.1 }, h: 'Des coups en plus sous la main : la batterie tire sans compter.' }
+  ];
+  const kits = u => KITS.filter(k => k.ty === (u.type === 'mit' ? 'art' : u.type)), kit = id => KITS.find(k => k.id === id);
+
+  // ---------- Technologies : trois branches de cinq, de haut en bas ----------
+  // fx : effets pour toute l'armée, par type de troupe ('*' : toutes) ; g : effets de campagne
+  const BRANCHES = ['Infanterie', 'Artillerie', 'État-major'];
+  const TECHS = [
+    { id: 'tir', b: 0, l: 0, c: 2, r: [], n: ['Instruction du tir', 'École de tir'], fx: { inf: { p: 1.05 } }, x: ['Les bataillons s’exercent enfin à la hausse. Tir de l’infanterie plus juste.', 'Les recrues tirent sur cible toute l’année. Tir de l’infanterie plus juste.'] },
+    { id: 'cart', b: 0, l: 1, c: 2, r: ['tir'], n: ['Parcs de munitions', 'Colonnes de munitions'], x: ['Les munitions rejoignent la ligne de feu.', 'Les munitions rejoignent la ligne de feu.'] },
+    { id: 'ordre', b: 0, l: 2, c: 3, r: ['cart'], n: ['Ordre dispersé', 'Colonnes de compagnie'], fx: { inf: { cv: .94 } }, x: ['On avance en tirailleurs et non plus en ligne serrée.', 'Après Saint-Privat, la Garde renonce aux masses compactes.'] },
+    { id: 'arme', b: 0, l: 3, c: 4, r: ['ordre'], n: ['Commission d’armement', 'Fusils de chasseurs'], x: ['La France achète des armes à l’étranger et chez ses constructeurs.', 'Les meilleurs fusils ne sont plus réservés aux chasseurs.'] },
+    { id: 'rep', b: 0, l: 4, c: 5, ch: 4, r: ['arme'], n: ['Armes à répétition', 'Armes de prise'], x: ['Les cargaisons américaines débarquent à Brest et au Havre.', 'Les arsenaux français capturés arment les vainqueurs.'] },
+    { id: 'fuse', b: 1, l: 0, c: 2, r: [], n: ['Fusées percutantes', 'Fusées améliorées'], fx: { art: { p: 1.06 }, mit: { p: 1.03 } }, x: ['L’obus éclate en touchant le sol, et non plus à deux distances fixes.', 'Moins d’obus ratés dans les terres molles.'] },
+    { id: 'genie', b: 1, l: 1, c: 2, r: ['fuse'], n: ['Parcs du génie', 'Pionniers de division'], x: ['Pelles, pioches et gabions sortent des magasins.', 'Pelles, haches et gabions suivent les divisions.'] },
+    { id: 'lourd', b: 1, l: 2, c: 3, r: ['genie'], n: ['Pièces de réserve', 'Batteries lourdes'], x: ['Le canon de 12 quitte la réserve pour la ligne.', 'Le 6 livres équipe davantage de batteries.'] },
+    { id: 'batt', b: 1, l: 3, c: 4, r: ['lourd', 'tele'], n: ['Grande batterie', 'Masse d’artillerie'], fx: { art: { r: 1.07, p: 1.04 } }, x: ['Les batteries tirent ensemble sur un même but.', 'L’artillerie de corps ouvre le feu d’un seul bloc.'] },
+    { id: 'siege', b: 1, l: 4, c: 5, ch: 5, r: ['batt'], n: ['Culasse Reffye', 'Parc de siège'], x: ['Les fonderies de Paris coulent des canons se chargeant par la culasse.', 'Les grosses pièces des sièges rejoignent l’armée de campagne.'] },
+    { id: 'sante', b: 2, l: 0, c: 2, r: [], n: ['Service de santé', 'Service de santé'], fx: { '*': { am: .06 } }, x: ['Une partie des blessés légers rejoint le rang après chaque combat.', 'Une partie des blessés légers rejoint le rang après chaque combat.'] },
+    { id: 'tele', b: 2, l: 1, c: 2, r: ['sante'], n: ['Télégraphe de campagne', 'Télégraphe de campagne'], fx: { '*': { del: .65 } }, x: ['Les ordres arrivent plus vite aux brigades éloignées de leur général.', 'Les ordres arrivent plus vite aux brigades éloignées de leur général.'] },
+    { id: 'rail', b: 2, l: 2, c: 3, r: ['tele'], n: ['Chemins de fer', 'Chemins de fer'], g: { rail: 15, rec: 1.15 }, x: ['Tes renforts arrivent 15 minutes plus tôt en bataille, et les combats rapportent 15 % de recrues en plus.', 'Tes renforts arrivent 15 minutes plus tôt en bataille, et les combats rapportent 15 % de recrues en plus.'] },
+    { id: 'ecole', b: 2, l: 3, c: 4, r: ['rail'], n: ['École d’état-major', 'Académie de guerre'], g: { oxp: 1.4 }, x: ['Tes officiers gagnent 40 % d’expérience en plus.', 'Tes officiers gagnent 40 % d’expérience en plus.'] },
+    { id: 'corps', b: 2, l: 4, c: 5, r: ['ecole'], n: ['Esprit de corps', 'Tactique d’initiative'], fx: { '*': { mo: 1.08, rl: 1.2 } }, x: ['Les régiments se connaissent et se soutiennent sous le feu.', 'L’Auftragstaktik : chaque chef sait quoi faire sans attendre l’ordre.'] }
+  ];
+  const tech = id => TECHS.find(t => t.id === id);
+
+  // ---------- Politique ----------
+  const APPUIS = [
+    { id: 'credits', c: 3, n: ['Crédits de guerre', 'Crédits du Landtag'], g: { mat: 1 }, e: '+1 matériel après chaque combat', x: ['Les députés votent l’emprunt.', 'La Chambre vote l’emprunt de guerre.'] },
+    { id: 'merite', c: 3, n: ['Avancement au mérite', 'Croix de fer'], g: { oxp: 1.25 }, e: '+25 % d’expérience pour les officiers', x: ['Les grades se gagnent au feu et non dans les salons.', 'Le roi Guillaume rétablit la Croix de fer le 19 juillet 1870.'] },
+    { id: 'presse', c: 3, n: ['La presse avec toi', 'Dépêches de Bismarck'], g: { def: .5 }, e: 'Une défaite coûte deux fois moins de réputation', x: ['Les journaux excusent tes revers.', 'Les journaux n’impriment que ce qu’il faut.'] },
+    { id: 'etude', c: 4, n: ['Comité de l’artillerie', 'Commission d’essai'], g: { sci: 1 }, e: '+1 étude après chaque grande bataille', x: ['Ingénieurs et officiers travaillent enfin ensemble.', 'L’Artillerie-Prüfungskommission teste tout ce que Krupp propose.'] },
+    { id: 'levee', c: 4, n: ['Levée en masse', 'Appel de la landwehr'], g: { rec: 1.25 }, e: '+25 % de recrues après chaque combat', x: ['Tous les hommes valides sont appelés.', 'Les réservistes des provinces rejoignent les dépôts.'] },
+    { id: 'patrie', c: 5, n: ['La patrie en danger', 'Dieu avec nous'], fx: { '*': { mo: 1.08 } }, e: '+8 % de sang-froid pour toute l’armée', x: ['Paris fait placarder l’appel dans chaque commune.', 'La devise est gravée sur chaque ceinturon.'] }
+  ];
+  // Renforts : ils rejoignent toutes les grandes batailles à venir et gardent leurs pertes, leurs armes et leur chef.
+  const RENFORTS = {
+    F: [
+      { id: 'legion', n: 'Légion étrangère', ty: 'inf', men: 2600, q: 1.25, c: 4, ch: 4, x: 'Venue d’Algérie en octobre 1870, elle se bat à Orléans, à Coulmiers et dans l’Est.' },
+      { id: 'chapied', n: 'Chasseurs à pied de réserve', ty: 'inf', men: 2400, q: 1.15, c: 4, x: 'Des bataillons d’élite tirés des dépôts.' },
+      { id: 'marine', n: 'Batteries de marine', ty: 'art', men: 500, q: 1.15, c: 3, x: 'Des canonniers de la flotte envoyés à terre.' },
+      { id: 'afrique', n: 'Chasseurs d’Afrique', ty: 'cav', men: 900, q: 1.25, c: 2, x: 'La cavalerie légère d’Algérie, sur ses chevaux barbes.' },
+      { id: 'garib', n: 'Chemises rouges de Garibaldi', ty: 'inf', men: 3000, q: 1, c: 3, ch: 4, x: 'Le vieux général italien offre son épée à la République.' }],
+    P: [
+      { id: 'lauen', n: 'Chasseurs de Lauenbourg', ty: 'inf', men: 2400, q: 1.2, c: 4, x: 'Des tireurs forestiers du 9e bataillon.' },
+      { id: 'krupp', n: 'Artillerie de réserve Krupp', ty: 'art', men: 500, q: 1.1, c: 3, x: 'Des batteries toutes neuves, livrées depuis Essen.' },
+      { id: 'mort', n: 'Hussards de la Mort', ty: 'cav', men: 900, q: 1.2, c: 2, x: 'Dolman noir et tête de mort au bonnet.' },
+      { id: 'landw', n: 'Landwehr de Poméranie', ty: 'inf', men: 3300, q: .95, c: 3, x: 'Des pères de famille solides, rappelés sous les drapeaux.' }]
+  };
+  const FAVEURS = [{ id: 'rec', n: 'Recrues', v: 3000, c: 1 }, { id: 'mat', n: 'Matériel', v: 4, c: 1 }, { id: 'off', n: 'Officiers', v: 2, c: 1 }, { id: 'sci', n: 'Études', v: 2, c: 2 }];
+  // points d'influence et d'études selon l'issue : victoire, indécis, défaite
+  const butin = (big, i) => ({ pol: (big ? [3, 1, 0] : [1, 0, 0])[i], sci: (big ? [3, 2, 1] : [1, 1, 0])[i] });
+
+  // ---------- Officiers ----------
+  const SEUILS = [0, 60, 150, 270, 420], RANGS = ['Novice', 'Confirmé', 'Aguerri', 'Renommé', 'Illustre'];
+  const DONS = [
+    { id: 'tireur', n: 'Œil du tireur', ty: 'inf art mit', fx: { p: 1.07 } }, { id: 'assaut', n: 'Meneur d’assaut', ty: 'inf cav', fx: { ml: 1.18 } },
+    { id: 'calme', n: 'Sang-froid', ty: 'inf cav art mit', fx: { mo: 1.12 } }, { id: 'marche', n: 'Marches forcées', ty: 'inf cav art mit', fx: { sp: 1.1 } },
+    { id: 'abri', n: 'Coup d’œil du terrain', ty: 'inf art mit', fx: { cv: .93 } }, { id: 'souffle', n: 'Discipline de marche', ty: 'inf cav', fx: { wd: .78 } },
+    { id: 'ralli', n: 'Aimé de ses hommes', ty: 'inf cav art mit', fx: { rl: 1.35 } }, { id: 'instr', n: 'Instructeur', ty: 'inf cav art mit', fx: { xpt: 1.6 } },
+    { id: 'liaison', n: 'Esprit d’initiative', ty: 'inf cav art mit', fx: { del: .6 } }
+  ];
+  const don = id => DONS.find(d => d.id === id), hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; h ^= h >>> 13; return Math.imul(h, 2654435761) >>> 0; };
+  const niveau = o => { let l = 1; while (l < 5 && o.x >= SEUILS[l]) l++; return l; };
+  const NOMS = {
+    F: 'Aubert Barrois Carnel Delmas Fournier Garnier-Lacour Hautecourt Joubert Kerdrel Lambert Marchand Noiret Orsini Perrin Roussel Saint-Aubin Tardieu Vasseur Villeneuve Chabrier Morvan Lestrade Bertin Dufresne Rochebrune Castelnau Mercadier Pontac Grandjean Leclair'.split(' '),
+    P: 'von Arnsberg Brandt von Dahlen Eckert von Falken Gerlach von Hagenow Jansen von Kessel Lindner von Massow Neumann von Oertzen Preuss von Quast Richter von Salden Thiele von Uslar Voigt von Wartenberg Zimmer von Bredenfeld Kramer von Ellern Schirmer'.replace(/von /g, 'von_').split(' ').map(s => s.replace('_', ' '))
+  };
+  const ANON = /\d|Artillerie|Mitrail|Franc|Garde|Volont|Mobil|Zouave|Fusilier|Légion|Cuirass|Dragon|Landwehr|Batterie|Tiraill|Chasseur|Hussard|Chemise|corps| II$/;
+  // chef d'origine : le général dont la brigade porte le nom, sinon un officier imaginaire
+  function officier(side, name, rang) { // rang : nombre de chefs déjà perdus
+    if (!rang && !ANON.test(name)) return { n: name.replace(/^Div\. /, '').replace(/ I$/, ''), t: 1 }; const L = NOMS[side]; return { n: L[(hash(name) + (rang || 0) * 7) % L.length], t: 0 };
+  }
+  // trois dons proposés, toujours les mêmes pour un même chef et un même niveau
+  function choix(o, type, name) { const L = DONS.filter(d => d.ty.includes(type) && !o.s.includes(d.id)); return L.map(d => [hash(name + d.id + o.s.length + (o.k || 0)), d]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]); }
+  const attente = o => niveau(o) - 1 - o.s.length; // dons à choisir
+
+  // ---------- Bilan d'une brigade ----------
+  const parType = (f, type) => f ? mix(f['*'], f[type]) : null;
+  function armee(side, type, C) { return mix(...(C.tech || []).map(id => parType((tech(id) || {}).fx, type)), ...(C.app || []).map(id => parType((APPUIS.find(a => a.id === id) || {}).fx, type))); }
+  const gen = (C, k) => { let v = k === 'mat' || k === 'sci' || k === 'rail' ? 0 : 1; for (const q of [...(C.tech || []).map(tech), ...(C.app || []).map(id => APPUIS.find(a => a.id === id))]) if (q && q.g && q.g[k] != null) v = k === 'mat' || k === 'sci' || k === 'rail' ? v + q.g[k] : v * q.g[k]; return v; };
+  function effets(side, u, r, C) { const o = r.o || { s: [] }; return mix(arme(side, u, r.w).fx, r.k && (kit(r.k) || {}).fx, ...o.s.map(id => (don(id) || {}).fx), armee(side, u.type, C)); }
+  const pc = v => Math.abs(Math.round((v - 1) * 100));
+  function dire(f) { // [texte, bon ou mauvais]
+    const L = [], s = (k, t) => { if (f[k] && pc(f[k])) L.push([(f[k] > 1 ? '+' : '−') + pc(f[k]) + ' % ' + t, f[k] > 1]); }, i = (k, t) => { if (f[k] && pc(f[k])) L.push([(f[k] > 1 ? '+' : '−') + pc(f[k]) + ' % ' + t, f[k] < 1]); };
+    if (f.rb) L.push(['tire jusqu’à ' + f.rb + ' m', true]); s('p', 'de feu'); s('r', 'de portée'); s('ml', 'au corps à corps'); i('cv', 'de pertes'); s('mo', 'de sang-froid'); s('sp', 'de vitesse'); i('wd', 'de fatigue'); s('rl', 'de ralliement');
+    i('del', 'd’attente des ordres'); if (f.dig > 1) L.push(['se retranche 2 fois plus vite', true]); if (f.am) L.push([Math.round(f.am * 100) + ' % des pertes reviennent', true]); s('xpt', 'd’apprentissage'); return L;
+  }
+
+  // ---------- Portrait d'officier ----------
+  function portrait(side, o, name) {
+    const h = hash(o.n + name + (o.k || 0)), F = side === 'F', hair = ['#3a2417', '#6b4425', '#8d8478', '#b98a45', '#1f1712', '#cfc8ba'][h % 6], skin = ['#eebb95', '#e6ac84', '#f0c6a5'][(h >>> 3) % 3], b = (h >>> 6) % 5, l = niveau(o), coat = F ? '#22365c' : '#1f3050';
+    const barbe = ['<path d="M36 61c5-5 11-4 14-1 3-3 9-4 14 1-3 5-10 5-14 2-4 3-11 3-14-2z"/>', '<path d="M36 61c5-5 11-4 14-1 3-3 9-4 14 1-3 5-10 5-14 2-4 3-11 3-14-2zM46 67h8l-4 11z"/>', '<path d="M30 48c1 20 9 32 20 32s19-12 20-32c-4 8-8 11-12 11-5-3-11-3-16 0-4 0-8-3-12-11z"/>', '<path d="M36 61c5-5 11-4 14-1 3-3 9-4 14 1-3 4-10 4-14 2-4 2-11 2-14-2zM30 44v14l7 9 1-6-4-6-1-11zM70 44v14l-7 9-1-6 4-6 1-11z"/>', '<path d="M38 60c4-3 9-3 12 0 3-3 8-3 12 0-4 4-9 4-12 2-3 2-8 2-12-2z"/>'][b];
+    return `<svg class="po" viewBox="0 0 100 100" aria-hidden="true"><path fill="${F ? '#4d3a2c' : '#39424c'}" d="M0 0h100v100H0z"/><path d="M6 100c2-20 16-27 32-29h24c16 2 30 9 32 29z" fill="${coat}"/><path d="M39 68h22v9c-6 5-16 5-22 0z" fill="${F ? '#f0c94f' : '#c8303a'}"/><path d="M8 86c5-9 14-13 23-14l2 8c-8 1-15 4-20 12zM92 86c-5-9-14-13-23-14l-2 8c8 1 15 4 20 12z" fill="#d8b04a"/>${Array.from({ length: l - 1 }, (_, i) => `<circle cx="${58 + i * 7}" cy="90" r="2.700" fill="#f2cf63" stroke="#7a5310"/>`).join('')}<path d="M31 36h38v18c0 12-9 20-19 20s-19-8-19-20z" fill="${skin}"/><path d="M56 36h13v18c0 12-8 20-17 20 5-8 6-24 4-38z" fill="#0002"/><g fill="${hair}">${barbe}<path d="M30 36h5v11l-5-2zM70 36h-5v11l5-2z"/></g><circle cx="42" cy="47" r="2" fill="#24150d"/><circle cx="58" cy="47" r="2" fill="#24150d"/><path d="M37 42h9M54 42h9" stroke="${hair}" stroke-width="2"/>${F ? '<path d="M31 35l5-23c9-5 21-5 29 0l4 23z" fill="#d43a3f"/><path d="M30 28h40l1 8H29z" fill="#22365c"/><path d="M34 22h32M35 17h30" stroke="#f2cf63" stroke-width="1.500"/><path d="M27 37c13-5 33-5 46 0 0 4-3 5-6 4-10-3-24-3-34 0-3 1-6 0-6-4z" fill="#15151b"/>' : '<path d="M29 35C28 17 37 9 50 9s22 8 21 26z" fill="#24262c"/><path d="M48 0h4l2 11h-8z" fill="#e9c659"/><path d="M25 37c15-6 35-6 50 0-1 4-5 4-8 4-10-3-24-3-34 0-3 0-7 0-8-4z" fill="#0d0e12"/><path d="M50 17l4 4 9-3-5 8 3 4-7-1-4 4-4-4-7 1 3-4-5-8 9 3z" fill="#e9c659"/>'}</svg>`;
+  }
+
+  const API = { ARMES, KITS, TECHS, BRANCHES, APPUIS, RENFORTS, FAVEURS, DONS, SEUILS, RANGS, mix, armes, base, arme, prix, kits, kit, tech, don, butin, niveau, officier, choix, attente, effets, gen, dire, portrait };
+  if (typeof module !== 'undefined') module.exports = API; else root.ARS = API;
+})(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,64 @@
+plugins { id 'com.android.application' }
+
+// Clé de signature : lue dans signature.properties, qui reste hors du dépôt.
+def signature = new Properties()
+def fichierSignature = rootProject.file('signature.properties')
+if (fichierSignature.exists()) fichierSignature.withInputStream { signature.load(it) }
+
+android {
+    namespace 'fr.guerre1870.jeu'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'fr.guerre1870.jeu'
+        minSdk 26
+        targetSdk 36
+        versionCode 2
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (fichierSignature.exists()) jeu {
+            storeFile file(signature['storeFile'])
+            storePassword signature['storePassword']
+            keyAlias signature['keyAlias']
+            keyPassword signature['keyPassword']
+        }
+    }
+    buildTypes {
+        release { if (fichierSignature.exists()) signingConfig signingConfigs.jeu }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Copie le jeu web dans l'application, avec ses polices : rien n'est chargé depuis Internet.
+abstract class PreparerJeu extends DefaultTask {
+    @InputDirectory abstract DirectoryProperty getJeu()
+    @InputDirectory abstract DirectoryProperty getPolices()
+    @OutputDirectory abstract DirectoryProperty getSortie()
+    @Inject abstract FileSystemOperations getFichiers()
+
+    @TaskAction void preparer() {
+        fichiers.sync { s ->
+            s.into(sortie)
+            s.from(jeu) { it.into('jeu') }
+            s.from(polices) { it.into('jeu/polices') }
+        }
+        def page = sortie.file('jeu/index.html').get().asFile
+        def html = page.getText('UTF-8')
+        def lien = ~/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/
+        if (!lien.matcher(html).find()) throw new GradleException('Lien des polices introuvable dans jeu/index.html')
+        html = html.replaceAll(lien, '<link href="polices/polices.css" rel="stylesheet">')
+                   .replaceAll(/\s*<claude-share><\/claude-share>/, '')
+        page.setText(html, 'UTF-8')
+    }
+}
+
+def preparerJeu = tasks.register('preparerJeu', PreparerJeu) {
+    jeu = rootProject.layout.projectDirectory.dir('jeu')
+    polices = rootProject.layout.projectDirectory.dir('android/polices')
+}
+androidComponents.onVariants(androidComponents.selector().all()) { v ->
+    v.sources.assets.addGeneratedSourceDirectory(preparerJeu) { it.sortie }
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La guerre de 1870</title>
+<meta name="claude:search" content="Jeu de stratégie en temps réel sur la guerre franco-prussienne de 1870, dans l'esprit d'Ultimate General: Civil War. Sur une carte peinte de la France, des missions apparaissent chapitre par chapitre et préparent chaque grande bataille, de Sarrebruck à Buzenval. Chaque brigade choisit ses armes d'époque et son matériel, ses officiers progressent, un arbre de technologies et des appuis politiques ouvrent bonus et renforts. Vingt-six combats au doigt ou à la souris contre l'ordinateur. Real-time tactics wargame, Franco-Prussian War, Sedan, Mars-la-Tour.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="c" aria-label="Carte du champ de bataille"></canvas>
+
+<header id="hud">
+  <div class="row">
+    <b id="clock">9 h 00</b>
+    <div id="day" aria-hidden="true"><i></i></div>
+    <button id="pause" aria-label="Pause">Pause</button>
+    <button id="speed" aria-label="Vitesse">×1</button>
+    <button id="more" aria-label="Aide et réglages">Menu</button>
+  </div>
+  <div id="balance" role="img" aria-label="Rapport de force"><i id="bal"></i></div>
+  <div id="vps"></div>
+</header>
+<div id="feed" aria-live="polite"></div>
+<div id="tip" hidden></div>
+<button id="phase" hidden></button>
+<div id="faits"></div>
+<div id="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="cadre" aria-label="Sélectionner dans un cadre"><i></i></button></div>
+<footer id="panel"></footer>
+
+<section id="start">
+  <div class="title">
+    <h1>La guerre de 1870</h1>
+    <p>Neuf grandes batailles et dix-sept missions, de Sarrebruck à Buzenval. Arme tes brigades, forme leurs chefs, et mène-les jusqu’au bout.</p>
+  </div>
+  <div class="sides">
+    <button class="side f" data-side="F">
+      <svg viewBox="0 0 200 190" aria-hidden="true">
+        <path d="M18 190c2-42 30-58 62-62h40c32 4 60 20 62 62z" fill="#22365c"/><path d="M118 128c34 3 62 20 64 62h-52z" fill="#182846"/>
+        <path d="M22 158c8-22 28-30 48-30l4 18c-18 0-34 6-44 22zM178 158c-8-22-28-30-48-30l-4 18c18 0 34 6 44 22z" fill="#d8b04a"/>
+        <path d="M76 116h48v20c-12 10-36 10-48 0z" fill="#d9a07c"/><path d="M74 126h52v14c-14 8-38 8-52 0z" fill="#f0c94f"/>
+        <path d="M66 70h68v34c0 20-16 32-34 32s-34-12-34-32z" fill="#eebb95"/><path d="M108 70h26v34c0 20-14 32-30 32 8-14 8-44 4-66z" fill="#d79c76"/>
+        <path d="M78 105c8-7 18-6 22-2 4-4 14-5 22 2-4 7-16 8-22 4-6 4-18 3-22-4zM95 116h10l-5 16z" fill="#4a2a1a"/>
+        <circle cx="86" cy="86" r="3" fill="#24150d"/><circle cx="114" cy="86" r="3" fill="#24150d"/><path d="M78 79h15M107 79h15" stroke="#4a2a1a" stroke-width="3"/>
+        <path d="M66 72l8-44c16-8 40-8 54 0l6 44z" fill="#d43a3f"/><path d="M108 23c8 1 15 2 20 5l6 44h-22z" fill="#a8232d"/>
+        <path d="M65 56h70l2 16H63z" fill="#22365c"/><path d="M60 73c22-9 58-9 80 0 0 7-6 9-10 8-18-6-42-6-60 0-6 1-10-2-10-8z" fill="#15151b"/>
+        <circle cx="100" cy="44" r="7" fill="#fff"/><circle cx="100" cy="44" r="4.500" fill="#2b4c93"/>
+      </svg>
+      <b>Les Français</b>
+      <span>Le fusil Chassepot et des troupes solides, mais des ordres lents et des chefs qui hésitent.</span>
+      <em>Commencer la campagne</em>
+    </button>
+    <button class="side p" data-side="P">
+      <svg viewBox="0 0 200 190" aria-hidden="true">
+        <path d="M18 190c2-42 30-58 62-62h40c32 4 60 20 62 62z" fill="#2f4a78"/><path d="M118 128c34 3 62 20 64 62h-52z" fill="#223860"/>
+        <path d="M20 160c8-20 26-30 46-32l4 14c-18 2-32 8-42 24zM180 160c-8-20-26-30-46-32l-4 14c18 2 32 8 42 24z" fill="#c8303a"/>
+        <path d="M100 140v50" stroke="#c8303a" stroke-width="3"/><g fill="#e9c659"><circle cx="110" cy="152" r="4"/><circle cx="110" cy="172" r="4"/></g>
+        <path d="M76 116h48v20c-12 10-36 10-48 0z" fill="#d9a07c"/><path d="M73 124h54v15c-14 8-40 8-54 0z" fill="#c8303a"/>
+        <path d="M66 70h68v34c0 20-16 32-34 32s-34-12-34-32z" fill="#efc3a2"/><path d="M108 70h26v34c0 20-14 32-30 32 8-14 8-44 4-66z" fill="#d9a583"/>
+        <path d="M66 92c4 26 14 40 34 44 20-4 30-18 34-44-6 10-12 14-20 12-6-4-22-4-28 0-8 2-14-2-20-12z" fill="#b98a45"/><path d="M90 114h20l-4 6h-12z" fill="#8c4f3c"/>
+        <circle cx="86" cy="86" r="3" fill="#1b2a3a"/><circle cx="114" cy="86" r="3" fill="#1b2a3a"/><path d="M78 79h15M107 79h15" stroke="#8a6330" stroke-width="3"/>
+        <path d="M62 72c-2-34 14-50 38-50s40 16 38 50z" fill="#24262c"/><path d="M106 22c22 2 34 18 32 50h-22c2-20 0-38-10-50z" fill="#121318"/>
+        <path d="M97 2h6l3 22H94z" fill="#e9c659"/><path d="M90 20h20v6H90z" fill="#c9a23c"/>
+        <path d="M56 74c26-10 62-10 88 0-2 7-8 8-14 7-18-5-42-5-60 0-6 1-12 0-14-7z" fill="#0d0e12"/><path d="M57 73c26-9 60-9 86 0" stroke="#e9c659" stroke-width="2.500" fill="none"/>
+        <path d="M100 38l6 6 16-6-8 14 4 8-12-2-6 6-6-6-12 2 4-8-8-14 16 6z" fill="#e9c659"/>
+      </svg>
+      <b>Les Prussiens</b>
+      <span>Les canons Krupp, des ordres rapides et des renforts qui marchent au canon.</span>
+      <em>Commencer la campagne</em>
+    </button>
+  </div>
+  <div class="opts">
+    <div class="seg" role="group" aria-label="Mode de jeu"><button data-m="0" class="on">Campagne</button><button data-m="1">Une bataille</button></div>
+    <select id="one" aria-label="Bataille à jouer" hidden></select>
+    <div class="seg" role="group" aria-label="Difficulté"><button data-l="0">Facile</button><button data-l="1" class="on">Normal</button><button data-l="2">Difficile</button></div>
+    <button id="resume" hidden>Reprendre la bataille</button>
+    <claude-share></claude-share>
+  </div>
+</section>
+
+<section id="world">
+  <header><div class="row"><b id="wdate"></b><button id="wmenu">Menu</button></div><div id="wres"></div></header>
+  <canvas id="wmap" aria-label="Carte peinte de la France en 1870, avec les missions du moment"></canvas>
+  <div id="wcard" aria-live="polite"></div>
+</section>
+
+<section id="sheet" hidden></section>
+<div id="load" role="status" hidden>On déploie les troupes…</div>
+<script src="engine.js"></script>
+<script src="scenarios.js"></script>
+<script src="batailles2.js"></script>
+<script src="details.js"></script>
+<script src="missions.js"></script>
+<script src="arsenal.js"></script>
+<script src="equilibre.js"></script>
+<script src="relief.js"></script>
+<script src="terrain.js"></script>
+<script src="figures.js"></script>
+<script src="geo.js"></script>
+<script src="game.js"></script>
+<script src="tableaux.js"></script>
+<script src="images.js"></script>
+<script src="campagne.js"></script>
+</body>
+</html>

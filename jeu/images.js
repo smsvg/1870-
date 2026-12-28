@@ -1,0 +1,403 @@
+// Images d'époque des armes, technologies et appuis : description, puis source. Wikimedia Commons, recadrées ou détourées.
+window.IMAGES = {
+"a-cha": [
+"Fusil Chassepot modèle 1866",
+"Chassepot : Smithsonian Institution",
+""
+],
+"a-spr": [
+"Fusil Springfield modèle 1861",
+"Springfield : Smithsonian Institution",
+""
+],
+"a-spe": [
+"Carabine Spencer",
+"Spencer : Hmaag, CC BY-SA 4.0",
+""
+],
+"a-dre": [
+"Fusil à aiguille Dreyse",
+"Dreyse : PHGCOM, CC BY-SA 3.0",
+""
+],
+"a-pod": [
+"Fusil bavarois modèle 1858 transformé en 1867",
+"Podewils : Armémuseum, CC BY 4.0",
+""
+],
+"a-wer": [
+"Fusil Werder modèle 1869",
+"Werder : Armémuseum, CC BY 4.0",
+""
+],
+"a-c7": [
+"Canon de 7 de Reffye",
+"Canon de 7 : V. Roger, Matériel de l’artillerie",
+"ph"
+],
+"a-ref": [
+"Mitrailleuse de Reffye",
+"Mitrailleuse de Reffye : Hmaag, CC0",
+"ph"
+],
+"a-gat": [
+"Mitrailleuse Gatling",
+"Gatling : Scientific American, 1869",
+"ph"
+],
+"t-siege-F": [
+"Canon de 7 vu de l’arrière",
+"Canon de 7 : V. Roger, Matériel de l’artillerie",
+"ph"
+],
+"t-ordre-P": [
+"Chasseurs prussiens en ordre dispersé",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph"
+],
+"t-tir-F": [
+"Soldats français",
+"Bapaume : Paul-Émile Boutigny",
+"ph"
+],
+"t-tir-P": [
+"Chasseurs prussiens au feu",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph"
+],
+"t-tele": [
+"Poteaux du télégraphe le long d’une voie ferrée",
+"Voie ferrée : Alphonse de Neuville, armée de la Loire",
+"ph"
+],
+"t-rail": [
+"Wagons et passerelle de la gare de Stiring",
+"Gare de Stiring : Alphonse de Neuville, photo Koreller, CC BY-SA 4.0",
+"ph"
+],
+"t-batt-P": [
+"Batterie bavaroise en action",
+"Batterie bavaroise : Angelo Jank, 1909",
+"ph"
+],
+"t-batt-F": [
+"Pièces d’artillerie sur la ligne de feu",
+"Beaune-la-Rolande : Wilfrid Beauquesne",
+"ph"
+],
+"t-ordre-F": [
+"Tirailleurs français derrière un talus",
+"Tirailleurs : Alphonse de Neuville, armée de la Loire",
+"ph"
+],
+"t-corps-F": [
+"Derniers défenseurs de la maison de Bazeilles",
+"Les Dernières Cartouches : Alphonse de Neuville, 1873",
+"ph"
+],
+"t-corps-P": [
+"Ligne prussienne couchée dans la neige",
+"Ligne prussienne : bataille de la Lisaine, gravure",
+"ph"
+],
+"t-cart-P": [
+"Servants d’une batterie portant les munitions",
+"Servants bavarois : Angelo Jank, 1909",
+"ph"
+],
+"t-cart-F": [
+"Pièces et munitions amenées sur la ligne de feu",
+"Beaune-la-Rolande : Wilfrid Beauquesne",
+"ph"
+],
+"t-sante": [
+"Blessés sur le champ de bataille",
+"Blessés de Loigny : Charles Castellani, 1879",
+"ph"
+],
+"k-sac": [
+"Fantassin français avec son sac et sa gamelle",
+"Bapaume : Paul-Émile Boutigny",
+"ph"
+],
+"k-ambu": [
+"Blessés après le combat",
+"Blessés du plateau d’Auvours : Lionel Royer, 1874",
+"ph"
+],
+"k-cais": [
+"Avant-train et caisses de munitions",
+"Beaune-la-Rolande : Wilfrid Beauquesne",
+"ph"
+],
+"p-merite-F": [
+"Le général Faidherbe à cheval",
+"Faidherbe à Bapaume, tableau d’époque",
+"ph"
+],
+"r-landw": [
+"Fantassins prussiens en capote dans la neige",
+"Fantassins prussiens : bataille de la Lisaine, gravure",
+"ph"
+],
+"r-lauen": [
+"Chasseurs prussiens à l’attaque",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph"
+],
+"a-csp": [
+"Carabine Spencer de cavalerie",
+"Spencer : Hmaag, CC BY-SA 4.0",
+""
+],
+"a-chp": [
+"Fusil Chassepot capturé",
+"Chassepot : Smithsonian Institution",
+""
+],
+"a-tab": [
+"Carabine à tabatière modèle 1867",
+"Tabatière : PHGCOM, CC BY-SA 3.0",
+""
+],
+"a-rem": [
+"Fusil Remington à bloc tombant",
+"Remington : Armémuseum",
+""
+],
+"a-m65": [
+"Carabine à aiguille Dreyse",
+"Carabine Dreyse : Erik Lernestål, Livrustkammaren",
+""
+],
+"a-cm57": [
+"Mousqueton à aiguille Dreyse",
+"Mousqueton Dreyse : Jadechat, CC BY-SA 4.0",
+""
+],
+"a-cca": [
+"Arme Chassepot",
+"Chassepot : Smithsonian Institution",
+""
+],
+"a-sab-F": [
+"Sabres de cuirassiers français",
+"Sabres et cuirasses : Tilemahos Efthimiadis, CC BY-SA 2.0",
+"ph"
+],
+"a-sab-P": [
+"Sabre de cavalerie prussien modèle 1852",
+"Sabre prussien : Silar, CC BY-SA 4.0",
+"ph"
+],
+"a-c4": [
+"Canon de campagne rayé français",
+"Canon rayé : Louis Figuier, Les Merveilles de la science",
+"ph"
+],
+"a-c12": [
+"Canon de 12 rayé modèle 1859",
+"Canon de 12 : PHGCOM, CC BY-SA 3.0",
+""
+],
+"a-bol": [
+"Mitrailleuse Bollée et ses servants",
+"Mitrailleuse Bollée : gravure d’époque",
+"ph"
+],
+"a-k4": [
+"Canon de campagne C/64",
+"Canon C/64 : Yair-haklai, CC BY-SA 4.0",
+"ph"
+],
+"a-k6": [
+"Canon Krupp modèle 1868",
+"Canon Krupp 1868 : Claudiu Nelega, CC BY-SA 2.0",
+"ph"
+],
+"a-k12": [
+"Batterie allemande devant Paris",
+"Batterie devant Paris : Bundesarchiv, Bild 183-H26707, CC BY-SA 3.0 de",
+"ph"
+],
+"k-outils": [
+"Mobiles dans une tranchée en hiver",
+"Dans la tranchée : Alphonse de Neuville",
+"ph"
+],
+"k-gab": [
+"Mobiles à l’abri d’un épaulement",
+"Dans la tranchée : Alphonse de Neuville",
+"ph"
+],
+"k-cart": [
+"Pièces et munitions amenées sur la ligne de feu",
+"Beaune-la-Rolande : Wilfrid Beauquesne",
+"ph"
+],
+"k-cuir": [
+"Cuirasse et casque modèle 1854",
+"Cuirasse : Rama, CC BY-SA 2.0 fr",
+""
+],
+"k-rem": [
+"Artilleur à cheval de la Garde et sa monture",
+"Artillerie de la Garde : Édouard Detaille",
+"ph"
+],
+"k-attel": [
+"Chevaux d’une batterie bavaroise",
+"Batterie bavaroise : Angelo Jank, 1909",
+"ph"
+],
+"t-fuse": [
+"Obus de 1870 resté dans un mur de Strasbourg",
+"Obus de Strasbourg : Gzen92, CC BY-SA 4.0",
+"ph"
+],
+"t-genie": [
+"Soldats dans une tranchée en hiver",
+"Dans la tranchée : Alphonse de Neuville",
+"ph"
+],
+"t-lourd-F": [
+"Artillerie française campée aux Tuileries",
+"Artillerie aux Tuileries : Brunner-Lacoste et Decaen",
+"ph"
+],
+"t-lourd-P": [
+"Canon Krupp modèle 1868",
+"Canon Krupp 1868 : Claudiu Nelega, CC BY-SA 2.0",
+"ph"
+],
+"t-siege-P": [
+"Pièce géante de Krupp",
+"Pièce de siège Krupp : gravure de 1872",
+"ph"
+],
+"t-arme-F": [
+"Fusil Remington à bloc tombant",
+"Remington : Armémuseum",
+""
+],
+"t-arme-P": [
+"Carabine à aiguille Dreyse",
+"Carabine Dreyse : Erik Lernestål, Livrustkammaren",
+""
+],
+"t-rep-F": [
+"Carabine à répétition Spencer",
+"Spencer : Hmaag, CC BY-SA 4.0",
+""
+],
+"t-rep-P": [
+"Fusil Chassepot capturé",
+"Chassepot : Smithsonian Institution",
+""
+],
+"t-ecole-F": [
+"Officiers du corps royal d’état-major",
+"Officiers d’état-major : Édouard Detaille",
+"ph"
+],
+"t-ecole-P": [
+"Le général von Moltke",
+"Moltke : William Holl",
+"ph"
+],
+"p-credits-F": [
+"La foule devant le Corps législatif, le 4 septembre 1870",
+"Corps législatif : photographie anonyme, 1870",
+"ph"
+],
+"p-credits-P": [
+"Le roi Guillaume et ses conseillers à Versailles",
+"Quartier général à Versailles : Anton von Werner",
+"ph"
+],
+"p-merite-P": [
+"Croix de fer de 1870",
+"Croix de fer : LoveIron, CC BY-SA 3.0",
+""
+],
+"p-presse-F": [
+"Lecture d’une dépêche devant une mairie de Paris",
+"Lecture d’une dépêche : Alfred Decaen",
+"ph"
+],
+"p-presse-P": [
+"Otto von Bismarck",
+"Bismarck : William Holl",
+"ph"
+],
+"p-etude-F": [
+"Canon de 7 sur son affût d’essai",
+"Canon de 7 : V. Roger, Matériel de l’artillerie",
+"ph"
+],
+"p-etude-P": [
+"Atelier de Krupp à Essen",
+"Atelier Krupp : CC0",
+"ph"
+],
+"p-levee-F": [
+"Réservistes sous la pluie",
+"Les Réservistes : Pierre-Georges Jeanniot",
+"ph"
+],
+"p-levee-P": [
+"Fantassins prussiens en capote dans la neige",
+"Fantassins prussiens : bataille de la Lisaine, gravure",
+"ph"
+],
+"p-patrie-F": [
+"Gambetta proclame la République",
+"Gambetta : Howard Pyle",
+"ph"
+],
+"p-patrie-P": [
+"Officier prussien entraînant ses hommes",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph"
+],
+"r-legion": [
+"Légionnaire en 1863",
+"Légion étrangère : Jp.negre, CC BY-SA 3.0",
+"ph"
+],
+"r-chapied": [
+"Sergent-major de chasseurs à pied",
+"Chasseur à pied : Alphonse de Neuville",
+"ph"
+],
+"r-marine": [
+"Artillerie campée aux Tuileries pendant le siège",
+"Artillerie aux Tuileries : Brunner-Lacoste et Decaen",
+"ph"
+],
+"r-afrique": [
+"Image populaire des chasseurs d’Afrique",
+"Chasseurs d’Afrique : imagerie Pellerin, Épinal",
+"ph"
+],
+"r-garib": [
+"Garibaldi à cheval près de Dijon",
+"Garibaldi à Dijon : Sebastiano De Albertis",
+"ph"
+],
+"r-krupp": [
+"Canon Krupp modèle 1868",
+"Canon Krupp 1868 : Claudiu Nelega, CC BY-SA 2.0",
+"ph"
+],
+"r-mort": [
+"Uniforme des hussards de la Mort",
+"Hussards de la Mort : Junior Samples, CC BY 2.0",
+"ph"
+],
+"a-lan": [
+"Lances de cavalerie britannique et allemande",
+"Lances : Encyclopædia Britannica, 1911",
+""
+]
+};
