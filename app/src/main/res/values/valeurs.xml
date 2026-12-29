@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Trident du Levant</string>
+    <color name="fond">#0B2732</color>
+    <color name="icone_fond">#0F4A63</color>
+    <style name="Jeu" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:statusBarColor">@color/fond</item>
+        <item name="android:navigationBarColor">@color/fond</item>
+        <item name="android:colorAccent">#57D3FF</item>
+    </style>
+</resources>

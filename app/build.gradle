@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// Dépôt où l'application cherche ses mises à jour (compte/nom).
+def depot = System.getenv('GITHUB_REPOSITORY') ?: 'smsvg/1870-'
+
+android {
+    namespace 'fr.tridentdulevant.jeu'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'fr.tridentdulevant.jeu'
+        minSdk 26
+        targetSdk 36
+        versionCode 1          // à augmenter seulement si l'application Android change
+        versionName '1.0'
+        buildConfigField 'String', 'DEPOT', "\"${depot}\""
+    }
+    buildFeatures { buildConfig true }
+    androidResources { noCompress 'webp', 'woff2' }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Le jeu et sa fiche de version sont copiés dans l'application : elle marche sans Internet.
+abstract class PreparerJeu extends DefaultTask {
+    @InputDirectory abstract DirectoryProperty getJeu()
+    @InputFile abstract RegularFileProperty getFiche()
+    @OutputDirectory abstract DirectoryProperty getSortie()
+    @Inject abstract FileSystemOperations getFichiers()
+    @TaskAction void preparer() {
+        fichiers.sync { s ->
+            s.into(sortie)
+            s.from(jeu) { it.into('jeu') }
+            s.from(fiche)
+        }
+    }
+}
+def preparerJeu = tasks.register('preparerJeu', PreparerJeu) {
+    jeu = rootProject.layout.projectDirectory.dir('jeu')
+    fiche = rootProject.layout.projectDirectory.file('maj/version.json')
+}
+androidComponents.onVariants(androidComponents.selector().all()) { v ->
+    v.sources.assets.addGeneratedSourceDirectory(preparerJeu) { it.sortie }
+}
