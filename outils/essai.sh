@@ -5,7 +5,8 @@ vue(){ adb exec-out screencap -p > $S/$1.png; }
 lire(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 toucher(){ # touche ce qui commence par ce texte, en faisant défiler si besoin
   for n in 1 2 3 4 5 6 7 8 9; do
-    c=$(lire | tr '>' '\n' | grep -i "text=\"$1" | head -1 | grep -o 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
+    x=$(lire); [ ${#x} -lt 2500 ] && { sleep 3; x=$(lire); }; [ ${#x} -lt 2500 ] && { sleep 5; x=$(lire); }
+    c=$(echo "$x" | tr '>' '\n' | grep -i "text=\"$1" | head -1 | grep -o 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
     read -r a b d e <<< "$c"
     if [ -n "$e" ] && [ $((e-b)) -gt 30 ] && [ $(((b+e)/2)) -gt 250 ] && [ $(((b+e)/2)) -lt 2250 ]; then adb shell input tap $(((a+d)/2)) $(((b+e)/2)); echo "touché : $1" >> $S/etapes.txt; return; fi
     adb shell input swipe 540 1700 540 900 300; sleep 1
@@ -15,7 +16,7 @@ adb logcat -c
 if [ -f apk/trident-du-levant.apk ]; then
   adb install -r apk/trident-du-levant.apk > $S/installation.txt 2>&1
   adb shell am start -W -n $P/.MainActivity; sleep 20; vue 1-final
-  toucher "Verrou de Sicile"; sleep 12; vue 1b-mission; adb shell input keyevent 4; sleep 2; vue 1c-retour
+  toucher "Verrou de Sicile"; sleep 12; vue 1b-mission; adb logcat -b all -c; adb shell input keyevent 4; sleep 2; vue 1c-retour; adb logcat -b all -d | grep -iE 'back|wm_|TridentRetour|finish' | tail -60 > $S/retour.txt; adb shell dumpsys package $P | grep -i -A3 back >> $S/retour.txt
   adb uninstall $P
 fi
 adb install -r /tmp/ancien.apk >> $S/installation.txt 2>&1

@@ -220,6 +220,7 @@ public class MainActivity extends Activity {
 
     private void retour() {
         web.evaluateJavascript(RETOUR, r -> {
+            android.util.Log.i("TridentRetour", String.valueOf(r));
             if ("\"quitter\"".equals(r)) finish();
         });
     }
