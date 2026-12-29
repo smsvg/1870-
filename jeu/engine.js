@@ -87,16 +87,18 @@
   // une seule dépêche pour toute la brigade
   function dit(G, u, k, n) { const S = G.dits || (G.dits = {}); k += u.side + u.name; if (S[k] != null && G.t - S[k] < n) return false; S[k] = G.t; return true; }
 
+  // force de l'adversaire du joueur en facile, normal et difficile : solidité, puissance de feu
+  const NIV = { q: [0.67, .94, 1.07], p: [0.5, .9, 1.12] };
   function newGame(opt) {
     const G = {
       v: 2, sc: SC.id, t: START, player: opt.player || 'F', level: opt.level == null ? 1 : opt.level, seed: opt.seed || (Math.random() * 1e9 | 0),
-      auto: !!opt.auto, essai: opt.essai, // essai : deux armées de l'ordinateur, avec le réglage de difficulté
+      init: opt.init != null ? opt.init : !opt.auto && opt.level !== 2, auto: !!opt.auto, essai: opt.essai, // essai : deux armées de l'ordinateur, avec le réglage de difficulté
        units: [], vps: [], log: [], power: SC.power || 0, used: {}, lock: {}, hold: { F: 0, P: 0 }, over: null
     };
     const mod = opt.mod || {}, nob = OOB.length + (mod.add || []).length;
     OOB.concat(mod.add || []).forEach((o, i) => {
       let [side, corps, type, name, men, x, y, at, q, g] = o;
-      const m = (mod.unit && mod.unit(side, name, type)) || {}; men = Math.round(men * (m.men || 1)); q = (q + (m.q || 0)) * (SC.val ? SC.val[side] : 1) * (side !== G.player && (!G.auto || G.essai) ? [.84, 1, 1.07][G.level] : 1); if (men < 200) return; const bts = decoupe(type, name, men, nob), W1 = width({ type, men: men / bts.length, bt: 1 }), B = bloc(bts.length, type, W1);
+      const m = (mod.unit && mod.unit(side, name, type)) || {}; men = Math.round(men * (m.men || 1)); q = (q + (m.q || 0)) * (SC.val ? SC.val[side] : 1) * (side !== G.player && (!G.auto || G.essai) ? NIV.q[G.level] : 1); if (men < 200) return; const bts = decoupe(type, name, men, nob), W1 = width({ type, men: men / bts.length, bt: 1 }), B = bloc(bts.length, type, W1);
       if (at > START && mod.shift) at = Math.max(START, at + (mod.shift[side] || 0)); const ib = i;
       const d0 = SC.face ? SC.face[side] : side === 'F' ? Math.PI : 0;
       bts.forEach((bt, j) => { const [px, py] = B[j], id = G.units.length, n = Math.round(men / bts.length), X = clamp(x - Math.sin(d0) * px - Math.cos(d0) * py, 60, W - 60), Y = clamp(y + Math.cos(d0) * px - Math.sin(d0) * py, 60, H - 60); G.units.push({
@@ -112,7 +114,7 @@
       G.units.push({ ...us[0], id: G.units.length, type: 'gen', name: CORPS[s][c].chief, men: 40, max: 40, q: 2, bt: '', bi: null, px: 0, py: 0, fx: null, wp: null, ch: null, x, y, at, hx: x, hy: y, st: at > START ? 'off' : 'idle', g: null, ai: G.units.length % 5 });
     }
     for (const v of VILLAGES) if (v.vp) G.vps.push({ id: v.id, owner: v.owner, first: v.owner, prog: 0 });
-    for (const s of ['F', 'P']) for (const c in CORPS[s]) if (CORPS[s][c].lock) G.lock[c] = CORPS[s][c].lock;
+    for (const s of ['F', 'P']) for (const c in CORPS[s]) if (CORPS[s][c].lock) G.lock[c] = CORPS[s][c].lock - (G.init && !G.level ? 150 : 0); // en facile, les corps retenus sont libérés deux heures et demie plus tôt
     return G;
   }
   // générateur aléatoire à graine, gardé dans l'état
@@ -149,9 +151,13 @@
   const AURA = 1300;
   // ---------- Ordres ----------
   // o = {k:'move',path:[[x,y]..]} | {k:'attack',id} | {k:'charge',id} | {k:'halt'} | {k:'back'}
+  // initiative : les troupes du joueur restées sans ordre suivent leur plan, comme celles de l'ordinateur
+  let parIA = false;
+  const seul = (G, u) => !!G.init && u.side === G.player && (!u.main || u.main < 1e8 && G.t - u.main > 60 && !u.order && !u.pend && u.tgt < 0 && !(u.near < 1500)), mienne = (G, u) => u.side === G.player && !G.auto && !seul(G, u);
   function issue(G, u, o) {
     if (!act(u) || u.st === 'rout') return false;
     if (locked(G, u)) return false;
+    if (!parIA && u.side === G.player) u.main = o.k === 'halt' ? 1e9 : G.t;
     if (o.k === 'run') { u.run = !u.run; return true; }
     if (o.k === 'face') { u.order = null; u.pend = null; u.want = o.a != null ? o.a : Math.atan2(o.y - u.y, o.x - u.x); u.keep = G.t + 40; u.piv = 1; return true; }
     if (o.k === 'halt') { u.order = null; u.pend = null; if (u.st !== 'melee') u.st = 'idle'; return true; }
@@ -252,7 +258,7 @@
     p *= LETHAL * fx(u, 'p') * (1 + .09 * (u.arm || 0)) * (SC.fire ? SC.fire[u.side] : 1) * cover(e) * m * (1 + clamp((height(u.x, u.y) - height(e.x, e.y)) / 150, -.12, .15));
     if (elan(u, 'feu')) p *= 1.3;
     if (u.moving) p *= u.type === 'inf' ? .35 : 0;
-    if (u.side !== G.player && (!G.auto || G.essai)) p *= [.75, 1, 1.12][G.level];
+    if (u.side !== G.player && (!G.auto || G.essai)) p *= NIV.p[G.level];
     return p;
   }
   function hurt(G, e, n, by, k) {
@@ -362,7 +368,7 @@
       }
       capture(G);
       for (const c in G.lock) if (G.t >= G.lock[c]) { delete G.lock[c]; if (G.player === 'F' && !G.auto) log(G, SC.chef + ' libère ' + (c === 'G' ? 'la Garde impériale' : 'le ' + CORPS.F[c].name), 'info', U.find(u => u.corps === c && act(u))); }
-      ai(G);
+      parIA = true; try { ai(G); } finally { parIA = false; }
       if (G.t >= END) finish(G);
     }
   }
@@ -513,8 +519,8 @@
   function ai(G) {
     const m = G.t | 0;
     for (const u of G.units) {
-      if (act(u) && u.type === 'gen' && (u.side !== G.player || G.auto) && m % 5 === u.ai) { leadAI(G, u); continue; }
-      if (!act(u) || u.sk != null && !act(G.units[u.sk]) || (u.side === G.player && !G.auto) || u.st === 'rout' || u.st === 'melee' || m % 5 !== u.ai || locked(G, u) || u.pend) continue;
+      if (act(u) && u.type === 'gen' && !mienne(G, u) && m % 5 === u.ai) { leadAI(G, u); continue; }
+      if (!act(u) || u.sk != null && !act(G.units[u.sk]) || mienne(G, u) || u.st === 'rout' || u.st === 'melee' || m % 5 !== u.ai || locked(G, u) || u.pend) continue;
       if (u.order && u.order.k === 'charge') continue;
       const g = goalFor(G, u); if (!g) continue;
       let fr = 0, en = 0, close = null, cd = 1e9;
@@ -569,7 +575,7 @@
   }
 
   const API = {
-    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, detach, canSk, soeurs, rejoin, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
+    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, detach, canSk, soeurs, rejoin, seul, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
     get SC() { return SC; }, get START() { return START; }, get END() { return END; }, get VILLAGES() { return VILLAGES; }, get WOODS() { return WOODS; }, get ROADS() { return ROADS; }, get RAVINES() { return RAVINES; }, get RIVERS() { return RIVERS; }, get CORPS() { return CORPS; }
   };
   if (typeof module !== 'undefined') module.exports = API; else root.MLT = API;

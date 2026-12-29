@@ -178,7 +178,7 @@
     if (u.pend && u.pend.at - u.pend.from > 2) return 'Estafette en route, encore ' + Math.ceil(u.pend.at - G.t) + ' min';
     if (u.order && u.order.k === 'charge') return u.type === 'cav' ? 'Charge, sabre au clair !' : 'Charge à la baïonnette !';
     if (u.tgt >= 0) return (u.moving ? 'Avance en tirant sur ' : 'Tire sur ') + U(u.tgt).name;
-    if (u.moving) return u.order && u.order.back ? 'Se replie' : 'En marche'; if (u.still > 20 && u.type === 'inf') return 'En position, retranchée'; if (u.want != null && Math.abs(Math.sin(u.want - u.dir)) > .1) return 'Change de front'; return u.wind < 40 ? 'À bout de souffle' : 'Attend tes ordres';
+    if (u.moving) return u.order && u.order.back ? 'Se replie' : 'En marche'; if (u.still > 20 && u.type === 'inf') return 'En position, retranchée'; if (u.want != null && Math.abs(Math.sin(u.want - u.dir)) > .1) return 'Change de front'; return u.wind < 40 ? 'À bout de souffle' : M.seul(G, u) ? 'Sans ordre de toi, suit son plan' : 'Attend tes ordres';
   }
   function panel() {
     const us = [...sel].map(U).filter(u => M.act(u) && (u.vis || mine(u))); if (us.length !== sel.size) sel = new Set(us.map(u => u.id));
@@ -196,7 +196,7 @@
       const sub = one || bri ? NOM[u.type] + (bri ? ', ' + us.length + ' ' + (u.type === 'inf' && !/taillon/.test(u.bt) ? 'régiments' : noms[u.type]) : '') + (C.name === NOM[u.type] ? '' : ', ' + C.name) + (own ? '. ' + doing(u) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') : ' (' + C.chief + ')') + (bri && own ? '. Touche encore pour un seul' : '') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Fais glisser depuis une unité ou touche la carte pour les déplacer en ligne';
       const val = q => q.type === 'art' || q.type === 'mit' ? Math.round(q.men / 25) + ' pièces' : nf(q.men) + ' h.';
       const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), abr = M.work(u.x, u.y) === 2 ? 'mur crénelé' : M.work(u.x, u.y) ? 'tranchée' : cov === 2 ? 'village' : cov === 1 ? 'bois' : u.still > 20 && u.type === 'inf' ? 'retranché' : 'à découvert', flk = u.flk > G.t - 6;
-      k = us.map(q => q.id).join() + mode + (one || bri ? u.run + '' + (own && us.some(M.canSk)) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(us.reduce((a, q) => a + est(q), 0)) + ' h.');
+      k = us.map(q => q.id).join() + mode + (own && G.init && us.some(q => !M.seul(G, q))) + (one || bri ? u.run + '' + (own && us.some(M.canSk)) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(us.reduce((a, q) => a + est(q), 0)) + ' h.');
       const qs = own ? us.filter(q => q.type === 'inf' || q.type === 'cav') : [], can = qs.filter(q => !M.noCharge(G, q)), pr = can.map(q => [q, M.prey(G, q)]).filter(q => q[1]).map(([q, e]) => [e, Math.round(M.gap(q, e) / 50) * 50]).sort((a, b) => a[1] - b[1])[0];
       const cs = !can.length ? (qs.some(q => q.st === 'melee') ? 'au contact' : qs.some(q => q.wind < 40) ? 'essoufflés' : 'impossible') : mode === 'charge' ? (pr ? 'foncer !' : 'choisis') : pr ? 'à ' + Math.max(50, pr[1]) + ' m' : 'trop loin'; k += can.length + (mode === 'charge' && !!pr);
       const T = mode === 'charge' ? (pr ? 'Touche une cible, ou encore « Charge ! » pour foncer sur ' + M.label(pr[0]) + '.' : 'Aucun ennemi à portée. Touche une cible plus lointaine : ils marcheront, puis chargeront.') : mode === 'face' ? 'Fais glisser le doigt autour de la troupe, ou touche la direction à regarder' : sub;
@@ -204,7 +204,7 @@
       h = `<div class="head"><div><h2>${title}</h2><p id="ps">${T}</p></div><button class="x" data-do="x" aria-label="Désélectionner">×</button></div>
         <div class="bars"><span id="pm">${st}</span><div class="bar"><i id="b1" style="width:${100 * men / mx}%"></i></div><span>Moral</span><div class="bar m"><i id="b2" style="width:${mo}%"></i></div><span>Forme</span><div class="bar c"><i id="b3" style="width:${wd}%"></i></div><span>Abri</span><span id="cv">${abr}</span></div>` +
         (own ? '<div class="btns ord">' + (qs.length ? `<button data-do="charge" class="chg ${mode === 'charge' ? 'on' : ''}" ${can.length ? '' : 'aria-disabled="true"'}>Charge !<small id="cs">${cs}</small></button>` : '') + (u.type === 'gen' && one ? [['corps', 'Son corps']] : [['halt', 'Halte'], us.some(q => q.type === 'inf') && ['run', (one || bri) && u.run ? 'Au pas' : 'Courir', (one || bri) && u.run], ['back', 'Repli'], ['face', 'Pivoter', mode === 'face'],
-          (one || bri) && u.type === 'inf' && (u.sk != null ? ['join', 'Rentrer'] : us.some(M.canSk) && ['sk', 'Tirailleurs']), ['multi', 'Ajouter', mode === 'multi'], (one || bri) && ['corps', 'Corps']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
+          (one || bri) && u.type === 'inf' && (u.sk != null ? ['join', 'Rentrer'] : us.some(M.canSk) && ['sk', 'Tirailleurs']), ['multi', 'Ajouter', mode === 'multi'], (one || bri) && ['corps', 'Corps'], G.init && us.some(q => !M.seul(G, q)) && ['libre', 'Autonome']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
     }
     if (k !== panelKey) { panelKey = k; p.innerHTML = h; }
   }
@@ -213,6 +213,7 @@
     if (d.corps) return corps(d.corps);
     if (d.do === 'x') { sel.clear(); mode = ''; } if (d.do === 'halt') give({ k: 'halt' }); if (d.do === 'back') give({ k: 'back' });
     if (d.do === 'charge') { chargeKey(); draw1(); return; } if (d.do === 'multi') mode = mode === 'multi' ? '' : 'multi';
+    if (d.do === 'libre') { for (const q of chosen()) { q.main = 0; q.order = q.pend = null; } say('Ces troupes suivent de nouveau leur plan.'); blip(); panelKey = ''; }
     if (d.do === 'corps') corps(U([...sel][0]).corps); if (d.do === 'dec') decisions(); if (d.do === 'run') { const l = chosen(), v = !(l[0] && l[0].run); for (const q of l) if (!!q.run !== v) M.issue(G, q, { k: 'run' }); blip(); } if (d.do === 'face') mode = mode === 'face' ? '' : 'face';
     if (d.do === 'sk') { const v = chosen().filter(M.canSk).sort((a, b) => a.near - b.near)[0], k = v && M.detach(G, v); if (k) { pick([k.id]); blip(); } }
     if (d.do === 'join') { const k = chosen()[0], u = U(k.sk); if (M.rejoin(G, k)) { pick([u.id]); blip(); } else if (M.act(u)) { M.issue(G, k, { k: 'move', path: [[u.x, u.y]] }); say('Les tirailleurs sont trop loin. Ils se rapprochent de leur brigade.'); } }
@@ -241,15 +242,16 @@
     <li><b>Les faits d\u2019armes :</b> à certaines heures, un bouton doré ★ propose un épisode célèbre. Il ne sert qu\u2019une fois. L\u2019adversaire a les siens.</li>
     <li><b>Les tirailleurs :</b> détache-les pour éclairer et user l\u2019ennemi. Ils craignent peu le feu.</li>
     <li><b>Le général :</b> dans son cercle, les ordres sont immédiats et le moral remonte. Loin de lui, il faut attendre l\u2019estafette, surtout côté français.</li></ul>
-    <h3>Les deux armées</h3><ul>
+    <h3>Troupes sans ordre</h3><p>En facile et en normal, les brigades que tu ne commandes pas suivent seules le plan de la bataille. Dès que tu donnes un ordre, elles t’obéissent. « Halte » les garde sur place, « Autonome » les rend à leur plan.</p><h3>Les deux armées</h3><ul>
     <li><b>Français :</b> le Chassepot tire à 1 200 m, le double du Dreyse, mais les estafettes sont lentes.</li>
     <li><b>Prussiens :</b> canons Krupp à 3 700 m et ordres rapides. L\u2019infanterie doit s\u2019approcher à 600 m sous le feu.</li></ul>
     <h3>Victoire</h3><ul><li><b>Français :</b> ${sc.goals.F}</li><li><b>Prussiens :</b> ${sc.goals.P}</li></ul>`;
-  $('more').onclick = () => sheet(HELP() + journal() + `<div class="btns"><button data-close class="go" style="color:#1c1a17">Continuer</button><button data-brief>Exposé</button><button data-snd>Son : ${sound ? 'oui' : 'non'}</button>${VUE.dispo ? `<button data-relief>Relief : ${VUE.F === 1 ? 'non' : 'oui'}</button>` : ''}<button data-quit>Quitter</button></div>`);
+  $('more').onclick = () => sheet(HELP() + journal() + `<div class="btns"><button data-close class="go" style="color:#1c1a17">Continuer</button><button data-brief>Exposé</button><button data-snd>Son : ${sound ? 'oui' : 'non'}</button>${VUE.dispo ? `<button data-relief>Relief : ${VUE.F === 1 ? 'non' : 'oui'}</button>` : ''}<button data-init>Troupes sans ordre : ${G.init ? 'autonomes' : 'attendent'}</button><button data-quit>Quitter</button></div>`);
   $('sheet').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.act) return; if (window.CAMP && document.body.classList.contains('camp') && CAMP.click(d)) return;
     if (d.b) { M.decide(G, d.b); panelKey = ''; } if (d.fa) { G.ev = []; M.feat(G, d.fa); const v = G.ev; delete G.ev; events(v); blip(); } if ('brief' in d) { brief(); return; } if ('snd' in d) { sound = !sound; b.textContent = 'Son : ' + (sound ? 'oui' : 'non'); return; }
     if ('relief' in d) { VUE.regler(VUE.F === 1); b.textContent = 'Relief : ' + (VUE.F === 1 ? 'non' : 'oui'); setTimeout(() => { MAP.build(); fix(); }, 30); return; }
+    if ('init' in d) { G.init = !G.init; panelKey = ''; b.textContent = 'Troupes sans ordre : ' + (G.init ? 'autonomes' : 'attendent'); return; }
     if ('quit' in d) { const c = G && G.camp != null; if (!G.over) save(); if (c) { G = null; $('sheet').hidden = true; CAMP.restore(); return; } menu(); }
     if ('camp' in d) { const g0 = G; G = null; $('sheet').hidden = true; CAMP.done(g0); return; } if ('look' in d) { $('sheet').hidden = true; return; }
     if (d.again) { begin(d.again); return; } $('sheet').hidden = true;
@@ -377,7 +379,7 @@
   const smooth = p => { if (p.length < 3) return p; const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let t = .25; t <= 1; t += .25) o.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } return o; };
   // écusson sur une hampe fine : arme, effectif, nom, moral
   function ecu(u, x, y) {
-    if (cam.z < .1 && !u.s) { const e = cam.z < .05 ? .66 : .8; g.save(); g.translate(x, y); g.scale(e, e); const t = ecu0(u, 0, 0); g.restore(); return y + t * e; } return ecu0(u, x, y);
+    if (cam.z < .1 && !u.s) { const e = cam.z < .05 ? .72 : .85; g.save(); g.translate(x, y); g.scale(e, e); const t = ecu0(u, 0, 0); g.restore(); return y + t * e; } return ecu0(u, x, y);
   }
   // étiquettes : la première posée garde sa place, les suivantes s'effacent
   let pris = []; const libre = (x, y, w, h) => { for (const b of pris) if (x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]) return false; pris.push([x, y, x + w, y + h]); return true; };
@@ -441,8 +443,17 @@
   }
   // de très loin, chaque bataillon devient une barre de couleur, comme sur une carte d'état-major
   function barre(u) {
-    const a = u.side === 'F' ? '#c8323c' : '#2f62ad', w = Math.max(M.width(u), 9 / cam.z) / 2, gun = u.type === 'art' || u.type === 'mit'; g.lineCap = 'butt'; if (u.st === 'rout') g.globalAlpha = .5;
-    g.strokeStyle = sel.has(u.id) ? '#ffe27a' : 'rgba(250,246,230,.92)'; g.lineWidth = sel.has(u.id) ? 8.5 : 6.5; front(u.x, u.y, w + 1.5 / cam.z, u.dir); g.stroke(); g.strokeStyle = a; g.lineWidth = 4; if (gun) g.setLineDash([2.5, 1.8]); front(u.x, u.y, w, u.dir); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    const S = sel.has(u.id), e = Math.max(7, Math.min(10, 190 * cam.z)), w = Math.max(M.width(u) * .92, 13 / cam.z) / 2, p = pr(u.x, u.y), a = Math.atan2(Math.cos(u.dir) * VUE.f, -Math.sin(u.dir)), W = w * cam.z * p[2] * Math.hypot(Math.sin(u.dir), Math.cos(u.dir) * VUE.f);
+    g.save(); g.translate(p[0], p[1]); g.rotate(a); if (u.st === 'rout') g.globalAlpha = .55; const L = Math.max(6, W);
+    g.fillStyle = S ? '#ffe27a' : '#14100c'; g.fillRect(-L - 3, -e / 2 - 3, 2 * L + 6, e + 6); g.fillStyle = '#fffaf0'; g.fillRect(-L - 1.5, -e / 2 - 1.5, 2 * L + 3, e + 3); g.fillStyle = CAMPC[u.side]; g.fillRect(-L, -e / 2, 2 * L, e);
+    g.fillStyle = g.strokeStyle = '#fffaf0'; g.lineWidth = 1.6; if (u.type === 'cav') { g.beginPath(); g.moveTo(-3.5, e / 2); g.lineTo(3.5, -e / 2); g.stroke(); } else if (u.type !== 'inf') { g.beginPath(); g.arc(0, 0, 2.2, 0, 7); g.fill(); }
+    g.restore();
+  }
+  // de plus près, un socle à la couleur du camp sous chaque bataillon
+  const CAMPC = { F: '#d8232f', P: '#1f63c8' };
+  function socle(u, s) {
+    const w = M.width(u) * .94 / 2 + 6; g.lineCap = 'butt'; const e = Math.max(12, Math.min(26, 150 * cam.z)); if (u.st === 'rout') g.globalAlpha = .5;
+    for (const [c, l, d] of [[s ? '#ffe27a' : 'rgba(20,16,12,.85)', e + 5, 2.5], [s ? '#fff6cf' : '#fffaf0', e + 2, 1], [CAMPC[u.side], e, 0]]) { g.strokeStyle = c; g.lineWidth = l; front(u.x, u.y, w + d / cam.z, u.dir); g.stroke(); } g.globalAlpha = 1;
   }
   function render(dt) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = cam.z < .07 ? '#201c17' : '#77754a'; g.fillRect(0, 0, vw, vh);
@@ -465,11 +476,12 @@
     }
     if (drag && drag.u && drag.path.length) { const p = drag.path, e = p[p.length - 1], z = (() => { let i = p.length - 2; while (i > 0 && Math.hypot(e[0] - p[i][0], e[1] - p[i][1]) < 260) i--; return i < 0 ? [drag.u.x, drag.u.y] : p[i]; })(); arrow([[sx(drag.u.x, drag.u.y), sy(drag.u.x, drag.u.y)], ...p.map(q => [sx(q[0], q[1]), sy(q[0], q[1])])], col, 0); if (ch.length < 2 && drag.u.type !== 'gen') ghost(drag.u, e[0], e[1], Math.atan2(e[1] - z[1], e[0] - z[0])); }
     // soldats, triés du fond vers l'avant ; la planche est choisie selon la taille à l'écran
-    const hp = Math.max(10.5, Math.min(34, 50 * cam.z)), k = hp / 32, W = MAP.FWX * k, H = MAP.FHY * k, need = k * dpr, lv = need > 2.3 ? 0 : need > 1.05 ? 1 : 2, ss = MAP.K >> lv, SW = MAP.FWX * ss, SH = MAP.FHY * ss, D = [], ms = performance.now(), now = ms / 130, live = !paused && !wait();
+    const hp = Math.max(13, Math.min(36, 62 * cam.z)), k = hp / 32, W = MAP.FWX * k, H = MAP.FHY * k, need = k * dpr, lv = need > 2.3 ? 0 : need > 1.05 ? 1 : 2, ss = MAP.K >> lv, SW = MAP.FWX * ss, SH = MAP.FHY * ss, D = [], ms = performance.now(), now = ms / 130, live = !paused && !wait();
     let kz = 1; const push = (y, x, sh, d, p, z, dim) => D.push([y, x, sh[lv], d, p, z * kz, dim]);
     for (const u of us) {
-      if (!on(u)) continue; if (cam.z < .058 && u.type !== 'gen') { barre(u); continue; } const L = men.get(u.id); if (!L) continue; const s = sel.has(u.id), el = u.el;
-      if (s || el) { g.lineCap = 'round'; g.strokeStyle = s ? 'rgba(255,240,170,.5)' : 'rgba(242,190,60,.32)'; g.lineWidth = 16; front(u.x, u.y, M.width(u) / 2 + 20, u.dir); g.stroke(); }
+      if (!on(u)) continue; if (cam.z < .085 && u.type !== 'gen') continue; const L = men.get(u.id); if (!L) continue; const s = sel.has(u.id), el = u.el;
+      if (u.type !== 'gen') socle(u, s);
+      if (u.type === 'gen' && s || el) { g.lineCap = 'round'; g.strokeStyle = s ? 'rgba(255,240,170,.5)' : 'rgba(242,190,60,.32)'; g.lineWidth = 16; front(u.x, u.y, M.width(u) / 2 + 20, u.dir); g.stroke(); }
       const kd = MAP.kind(u), d0 = Math.round(u.dir / 1.5708) & 3, aiming = aim[u.id] > G.t && !u.moving, dim = M.locked(G, u), inf = u.type === 'inf', guns = u.type === 'art' || u.type === 'mit', rush = u.order && u.order.k === 'charge', cu = Math.cos(u.dir), su = Math.sin(u.dir);
       for (let i = 0; i < L.length; i++) {
         const m = L[i]; if (m.x == null) continue; const pp = pr(m.x, m.y), x = pp[0], y = pp[1]; kz = pp[2]; if (x < -40 || y < -10 || x > vw + 40 || y > vh + 50) continue;
@@ -501,7 +513,7 @@
       g.globalAlpha = 1;
     }
     for (const f of [...fx]) if (f.k === 'shell' && f.t >= f.max) impact(f.x2, f.y2, f.air);
-    if (live) fires(dt); sky(dt);
+    if (live) fires(dt); sky(dt); if (cam.z < .085) for (const u of us) if (on(u) && u.type !== 'gen') barre(u); // par-dessus la brume et la fumée
     fx = fx.filter(f => f.t < f.max);
     if (mode === 'charge') { // cibles possibles et cible proposée
       const qs = chargers().filter(u => !M.noCharge(G, u)), bob = calm ? 0 : Math.sin(performance.now() / 180) * 2;
@@ -509,10 +521,11 @@
       for (const u of qs) { const e = M.prey(G, u); if (e) arrow([[sx(u.x, u.y), sy(u.x, u.y)], [sx(e.x, e.y), sy(e.x, e.y)]], '#f0702e', 0); }
     }
     const mk = marques(us); pris = []; boites = {}; ecus = {}; const dit = (s, x, y, f, c, h) => { if (libre(x - 26, y - 11, 52, 13)) text(s, x, y, f, c, h); };
-    for (const u of mk) if (on(u) && u.type !== 'gen') { const p = pr(u.x, u.y), h = cam.z > .1 ? 54 : 35; ecus[u.id] = [p[0], p[1] - (cam.z > .1 ? 47 : 28)]; pris.push([p[0] - 8, p[1] - h, p[0] + 8, p[1] - h + 18]); }
+    const nu = u => cam.z < .06 && u.type !== 'gen' && !(u.s != null ? u.s : sel.has(u.id)); // de très loin, les blocs suffisent
+    for (const u of mk) if (on(u) && u.type !== 'gen' && !nu(u)) { const p = pr(u.x, u.y), h = cam.z > .1 ? 54 : 35; ecus[u.id] = [p[0], p[1] - (cam.z > .1 ? 47 : 28)]; pris.push([p[0] - 8, p[1] - h, p[0] + 8, p[1] - h + 18]); }
     const rang = u => (u.s != null ? u.s : sel.has(u.id)) ? 3 : u.type === 'gen' ? 2 : u.st === 'melee' || u.st === 'rout' ? 1 : 0;
     for (const u of mk.slice().sort((a, b) => rang(b) - rang(a) || b.y - a.y)) {
-      if (!on(u)) continue; const x = sx(u.x, u.y), y = sy(u.x, u.y), t = u.type === 'gen' ? flag(u, x, y, 1) : ecu(u, x, y);
+      if (!on(u)) continue; const x = sx(u.x, u.y), y = sy(u.x, u.y), t = u.type === 'gen' ? flag(u, x, y, 1) : nu(u) ? y - 12 : ecu(u, x, y);
       if (u.st === 'rout') dit('Déroute', x + 8, t - 5, '700 13px ' + F, '#fff', '#a01c1c');
       else if (u.flk > G.t - 5) dit('Flanc !', x + 8, t - 5, '700 13px ' + F, '#ffe27a', '#6b1212');
       else if (u.order && u.order.k === 'charge' && u.st !== 'melee') dit('Charge !', x + 8, t - 5, '700 14px ' + F, '#ffd27a', '#6b1d08');
@@ -532,7 +545,7 @@
   let mapId = '', freshMap = false;
   function begin(...a) { audio(); $('load').hidden = false; setTimeout(() => { try { begin0(...a); } finally { $('load').hidden = true; } }, 40); } // laisse le temps d'afficher l'attente
   function begin0(side, mod, camp) { M.load(sc); freshMap = true; G = M.newGame({ player: side, level, mod }); if (camp != null) G.camp = camp; paused = true; speed = 1; tip = camp > 2 ? 0 : 1; { const a = G.units.filter(u => M.act(u) && u.type !== 'gen' && (u.side === side || G.units.some(e => e.side === side && M.act(e) && M.dist(u, e) < 3500))), X = a.map(u => u.x), Y = a.map(u => u.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2; cam.z = Math.max(.05, Math.min(.13, vw / (x1 - x0 + 1100), (vh - 260) / ((y1 - y0 + 900) * VUE.F))); } ended = false; enter(); brief(); }
-  function restore(s) { if (window.CAMP) CAMP.leave(); G = s.G; level = G.level; Object.assign(cam, s.cam); paused = true; tip = 0; ended = false; enter(); }
+  function restore(s) { if (window.CAMP) CAMP.leave(); G = s.G; level = G.level; if (G.init == null) G.init = level !== 2; Object.assign(cam, s.cam); paused = true; tip = 0; ended = false; enter(); }
   function menu() { G = null; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height); document.body.className = 'menu'; { const c = window.CAMP && CAMP.has(), s = load(), one = s && s.G.camp == null; $('resume').hidden = !c && !one; $('resume').textContent = one ? 'Reprendre la bataille' : c ? 'Reprendre la campagne, ' + c.d : ''; } $('tip').hidden = true; }
   let single = false;
   $('one').innerHTML = BATAILLES.map(b => `<option value="${b.id}">${b.name}, ${b.date}</option>`).join('');
