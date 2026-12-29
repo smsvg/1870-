@@ -2,7 +2,7 @@ name: APK
 on:
   push:
     branches: [trident]
-    paths: ['app/**', '*.gradle', 'gradle/**', 'apk/**', '.github/workflows/apk.yml']
+    paths-ignore: ['jeu/**', 'maj/**', '**.md']
   workflow_dispatch:
 permissions:
   contents: write
