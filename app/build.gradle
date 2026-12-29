@@ -12,8 +12,8 @@ android {
         applicationId 'fr.guerre1870.jeu'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.1'
+        versionCode 4
+        versionName '1.2'
     }
     signingConfigs {
         if (fichierSignature.exists()) jeu {
@@ -26,39 +26,50 @@ android {
     buildTypes {
         release { if (fichierSignature.exists()) signingConfig signingConfigs.jeu }
     }
+    buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
 
-// Copie le jeu web dans l'application, avec ses polices : rien n'est chargé depuis Internet.
+// Copie dans l'application le jeu, ses polices et la liste de ses fichiers.
 abstract class PreparerJeu extends DefaultTask {
     @InputDirectory abstract DirectoryProperty getJeu()
     @InputDirectory abstract DirectoryProperty getPolices()
+    @InputFile abstract RegularFileProperty getListe()
     @OutputDirectory abstract DirectoryProperty getSortie()
     @Inject abstract FileSystemOperations getFichiers()
 
     @TaskAction void preparer() {
+        def dossier = jeu.get().asFile
+        def empreintes = [:]
+        dossier.eachFileRecurse(groovy.io.FileType.FILES) {
+            empreintes[dossier.toPath().relativize(it.toPath()).toString().replace(File.separator, '/')] =
+                    java.security.MessageDigest.getInstance('SHA-256').digest(it.bytes).encodeHex().toString()
+        }
+        if (new groovy.json.JsonSlurper().parse(liste.get().asFile).fichiers != empreintes)
+            throw new GradleException('mise-a-jour.json ne correspond pas au dossier jeu : lancer outils/publier.py')
         fichiers.sync { s ->
             s.into(sortie)
             s.from(jeu) { it.into('jeu') }
             s.from(polices) { it.into('jeu/polices') }
+            s.from(liste)
         }
-        def page = sortie.file('jeu/index.html').get().asFile
-        def html = page.getText('UTF-8')
-        def lien = ~/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/
-        if (!lien.matcher(html).find()) throw new GradleException('Lien des polices introuvable dans jeu/index.html')
-        html = html.replaceAll(lien, '<link href="polices/polices.css" rel="stylesheet">')
-                   .replaceAll(/\s*<claude-share><\/claude-share>/, '')
-        page.setText(html, 'UTF-8')
     }
 }
 
 def preparerJeu = tasks.register('preparerJeu', PreparerJeu) {
     jeu = rootProject.layout.projectDirectory.dir('jeu')
+    liste = rootProject.layout.projectDirectory.file('mise-a-jour.json')
     polices = rootProject.layout.projectDirectory.dir('android/polices')
 }
 androidComponents.onVariants(androidComponents.selector().all()) { v ->
     v.sources.assets.addGeneratedSourceDirectory(preparerJeu) { it.sortie }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testImplementation 'org.json:json:20240303'
 }

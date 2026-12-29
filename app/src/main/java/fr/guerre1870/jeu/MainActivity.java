@@ -2,9 +2,14 @@ package fr.guerre1870.jeu;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
@@ -17,12 +22,22 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONException;
+
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Affiche le jeu, rangé dans les fichiers de l'application, en plein écran. */
 public class MainActivity extends Activity {
@@ -39,6 +54,17 @@ public class MainActivity extends Activity {
             + "if(c.contains('menu'))return 'quitter';"
             + "var m=document.getElementById(c.contains('camp')?'wmenu':'more');if(m)m.click();"
             + "return 'ok';})()";
+
+    private static final String DEPOT = "https://raw.githubusercontent.com/smsvg/1870-/main/";
+    private static final String TELECHARGER = "https://github.com/smsvg/1870-/releases/latest";
+    private static final long ENTRE_DEUX_RECHERCHES = 60 * 60 * 1000;
+
+    private final ExecutorService fond = Executors.newSingleThreadExecutor();
+    private MiseAJour maj;
+    /** Version affichée. Elle ne change qu'au chargement de la page. */
+    private volatile Version version;
+    private volatile long derniereRecherche;
+    private boolean avertie;
 
     private FrameLayout cadre;
     private WebView web;
@@ -68,6 +94,14 @@ public class MainActivity extends Activity {
             });
         }
         setContentView(cadre);
+        try (InputStream i = getAssets().open(MiseAJour.LISTE)) {
+            maj = new MiseAJour(new File(getFilesDir(), "maj"), DEPOT, new Version(new String(octets(i), StandardCharsets.UTF_8)));
+        } catch (IOException | JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        Version depart = maj.courante();
+        version = depart;
+        fond.execute(() -> maj.nettoyer(depart));
         creerWeb();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -89,6 +123,64 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         cadre.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(ACCUEIL);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        long t = SystemClock.elapsedRealtime();
+        if (derniereRecherche != 0 && t - derniereRecherche < ENTRE_DEUX_RECHERCHES) return;
+        derniereRecherche = t;
+        fond.execute(this::chercher);
+    }
+
+    /** Cherche une nouvelle version sans gêner le jeu. */
+    private void chercher() {
+        try {
+            Version v = maj.publiee();
+            if (v.numero <= maj.courante().numero) return;
+            if (v.application > BuildConfig.VERSION_CODE) {
+                runOnUiThread(this::proposerApplication);
+                return;
+            }
+            maj.telecharger(v);
+            runOnUiThread(() -> installer(v));
+        } catch (IOException | JSONException e) {
+            // Sans réseau, ou publication en cours : on réessaiera plus tard.
+            Log.i("Guerre1870", "Mise à jour remise à plus tard", e);
+            derniereRecherche = 0;
+        }
+    }
+
+    /** Depuis l'accueil, passe tout de suite à la nouvelle version. Sinon, au prochain démarrage. */
+    private void installer(Version v) {
+        if (isDestroyed()) return;
+        web.evaluateJavascript("document.body.classList.contains('menu')", r -> {
+            boolean accueil = "true".equals(r);
+            if (accueil) {
+                version = v;
+                web.reload();
+            }
+            Toast.makeText(this, getString(accueil ? R.string.maj_faite : R.string.maj_prete, v.nom),
+                    Toast.LENGTH_LONG).show();
+        });
+    }
+
+    /** La nouvelle version du jeu a besoin d'une application plus récente. */
+    private void proposerApplication() {
+        if (isDestroyed() || avertie) return;
+        avertie = true;
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.maj_application)
+                .setPositiveButton(R.string.telecharger, (d, b) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TELECHARGER)));
+                    } catch (ActivityNotFoundException sansNavigateur) {
+                        Log.i("Guerre1870", "Aucun navigateur", sansNavigateur);
+                    }
+                })
+                .setNegativeButton(R.string.plus_tard, null)
+                .show();
     }
 
     private void retour() {
@@ -119,6 +211,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        fond.shutdownNow();
         cadre.removeAllViews();
         web.destroy();
         super.onDestroy();
@@ -155,7 +248,7 @@ public class MainActivity extends Activity {
             if (HOTE.equals(u.getHost()) && chemin != null && chemin.startsWith("/jeu/")) {
                 try {
                     return new WebResourceResponse(type(chemin), "utf-8",
-                            getAssets().open(chemin.substring(1)));
+                            ouvrir(chemin.substring("/jeu/".length())));
                 } catch (IOException absent) {
                     // Répond 404 ci-dessous.
                 }
@@ -177,6 +270,30 @@ public class MainActivity extends Activity {
             creerWeb();
             return true;
         }
+    }
+
+    private InputStream ouvrir(String chemin) throws IOException {
+        File f = maj.fichier(version, chemin);
+        InputStream i = f != null ? new FileInputStream(f) : getAssets().open("jeu/" + chemin);
+        return chemin.equals("index.html") ? page(i) : i;
+    }
+
+    /** Remplace les polices de Google par celles de l'application et retire le bouton de partage. */
+    private static InputStream page(InputStream i) throws IOException {
+        try (i) {
+            String html = new String(octets(i), StandardCharsets.UTF_8)
+                    .replaceAll("<link href=\"https://fonts\\.googleapis\\.com[^>]*>",
+                            "<link href=\"polices/polices.css\" rel=\"stylesheet\">")
+                    .replace("<claude-share></claude-share>", "");
+            return new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static byte[] octets(InputStream i) throws IOException {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[16384];
+        for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+        return o.toByteArray();
     }
 
     private static String type(String chemin) {

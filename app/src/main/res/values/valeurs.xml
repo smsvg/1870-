@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nom">La guerre de 1870</string>
+    <string name="maj_faite">Le jeu est passé à la version %1$s</string>
+    <string name="maj_prete">Version %1$s téléchargée. Elle sera là au prochain démarrage.</string>
+    <string name="maj_application">Une nouvelle version du jeu est sortie, mais elle demande une application plus récente. Ta partie sera gardée.</string>
+    <string name="telecharger">Télécharger</string>
+    <string name="plus_tard">Plus tard</string>
     <color name="fond">#1D1A16</color>
     <color name="icone_fond">#E2CF9C</color>
     <style name="Jeu" parent="android:Theme.Material.NoActionBar">
