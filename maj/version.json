@@ -1,8 +1,8 @@
 {
-"version": 39,
+"version": 40,
 "appli": 1,
-"commit": "e3deae8ce0aac1a9fb306fe9ae2b0b3e96644b2a",
-"notes": "Frappes rééquilibrées, mission Nuit sur Caracas, estimation avant le tir.",
+"commit": "84b4b2b136048db819fb828f332a7313e792aa27",
+"notes": "Unités plus nettes, sillages courbes, virages fluides, patrouilles en formation, nuages et inclinaison en 3D.",
 "fichiers": {
 "accueil.webp": [
 "0ff2151edf6779e5fe4c42eaf6beeee076c36649ed8b99e82605dbf06dc66d97",
@@ -153,8 +153,8 @@
 38781
 ],
 "effets.js": [
-"f293dd59cde3b072281e690216279c451c731561f4f9f909c8faa86006734b7c",
-18439
+"89f60a4637783a41d6182a52d2f8e1a833dcbb6bca472914692e021bb67e36d2",
+19740
 ],
 "extensions.js": [
 "21aa6e390d973f4e424ff0dc3d2d8ea21757c14e37205b8ef08bcccae4bb9359",
@@ -217,8 +217,8 @@
 17595
 ],
 "interface.js": [
-"f7cf262d0317f1b5514d72f3b7f7419a9a688b4e07570556f4fbc9f23f0f404b",
-167617
+"e4817fa3e296c1a8bfefaf596ac5f04287f235f88aea6c18015a0a1d7c275492",
+171510
 ],
 "longue.js": [
 "7c00f4c72fc5be7f9b9919daeef2d612ed9b81c67435e5d66a4a3b4f5518402e",
@@ -237,8 +237,8 @@
 22018
 ],
 "modeles.js": [
-"725467c5dfbbfe785348fefbf986229af61a444b3c258d855150c64f3d7efb71",
-144706
+"eaf03dde4d91fdadafe1fe012d240f0cb1cf33b4830537081fc2eab46b2a7e0d",
+145062
 ],
 "moteur.js": [
 "6d9aef172ce54da5cb6c2b206eed9fe8f71e6dfab09498d212f0d2daad987853",
@@ -329,8 +329,8 @@
 10327
 ],
 "sprites.js": [
-"8b5097d8893e5a539554c636129f150c4aa0c31249a5d7b3e1bb636736311761",
-18994
+"e6c0c17480049dcdcecef7f2bfd51566a61a911fb74da174c5abcd39ad2a239f",
+19299
 ],
 "systemes.js": [
 "be2da1cb41310f1b0aed327d23d826c7533505786291b1aa9471c52b6bedc8db",
@@ -357,8 +357,8 @@
 286344
 ],
 "vue3d.js": [
-"1bf63e7b3e1449531cf462976323f9375458a5f9d1bbe60649c09353fe5d0f69",
-51948
+"1a65f5ae419871a08cf18a8aa60f7b444738bb828e941d216c80a5332834df07",
+55877
 ]
 }
 }
