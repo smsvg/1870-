@@ -210,3 +210,14 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}th{f
 @media(min-width:900px),(max-height:520px){#wnav{left:auto;width:min(400px,46%)}#wcard{max-height:none;top:48px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}.camp3>nav{justify-content:stretch}}
 @media(min-width:900px){.camp3>nav{grid-template-columns:repeat(4,180px)!important;justify-content:center!important}}
 @media(max-height:520px){#wnav button,.camp3>nav button{height:44px;gap:1px;font-size:13px!important}#wnav svg,.camp3>nav svg{width:18px;height:18px}#wcard{bottom:calc(58px + env(safe-area-inset-bottom,0px))}}
+
+/* journal discret */
+#feed{gap:0}#feed button{font-size:13px;line-height:1.2;padding:4px 9px;max-width:min(300px,100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.88;border-left-width:3px;box-shadow:none}
+#jrn{position:relative}#jrn i{position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ffb84d}#jrn:not(.neuf) i{display:none}
+.jrn.vif{max-height:48vh;overflow:auto;padding:0;margin:0;list-style:none}.jrn.vif li{padding:0;margin:0 0 4px}.jrn.vif button{display:block;width:100%;text-align:left;font:15px/1.3 Archivo,Arial,sans-serif;padding:10px;min-height:44px;background:#211d1a;color:#e8dcbd;border-left:4px solid #8d836e}.jrn.vif .F button{border-color:#d2473f}.jrn.vif .P button{border-color:#5b86c4}
+/* cartes politiques */
+.cps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}.cp{display:flex;flex-direction:column;text-align:center;align-items:stretch;padding:6px 6px 10px;border-radius:9px;background:linear-gradient(#efe2bd,#d9c48e);border:2px solid #7a5a2c;color:#24190b;box-shadow:0 3px 8px #0008}
+.cp .ci{position:relative;display:block;height:104px;border-radius:5px;background:#2b2318;margin-bottom:11px}.cp .ci .im{float:none!important;margin:0!important;width:100%!important;height:100%!important;border:1px solid #7a5a2c!important;border-radius:5px;object-fit:cover;object-position:50% 25%}.cp .ci .ob{object-fit:contain}
+.cp em{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;font:700 13px/21px Archivo,Arial,sans-serif;background:#8f2226;color:#fff6da;border-radius:11px;padding:0 11px;border:1px solid #3b0a0c}
+#sheet .cp b{color:#24190b;font:400 18px/1.1 "Abril Fatface",Didot,Georgia,serif}.cp i{font:600 13px/1.25 Archivo,Arial,sans-serif;color:#2f5a1e;margin:5px 0}.cp small{font:15px/1.3 "Old Standard TT",Georgia,serif;color:#4a3820}
+.cp.on{border-color:#ffb84d;box-shadow:0 0 0 2px #ffb84d,0 3px 8px #0008}.cp.on em{background:#2f5a1e;border-color:#183010}.cp:disabled:not(.on){filter:saturate(.45) brightness(.72)}.cp .ver{color:#8f2226!important}

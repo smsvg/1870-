@@ -399,5 +399,247 @@ window.IMAGES = {
 "Lances de cavalerie britannique et allemande",
 "Lances : Encyclopædia Britannica, 1911",
 ""
+],
+"a-sha": [
+"Carabine Sharps modèle 1863",
+"Sharps : SimonATL, CC BY-SA 3.0",
+"ph"
+],
+"a-win": [
+"Winchester modèle 1866",
+"Winchester : Hmaag, CC BY-SA 4.0",
+""
+],
+"a-lat": [
+"Cuirassier français",
+"Cuirassiers français : Alphonse de Neuville",
+"ph"
+],
+"a-pal": [
+"Cuirassier prussien et son cheval",
+"Cuirassier prussien : Édouard Detaille, 1882",
+"ph"
+],
+"a-c4m": [
+"Canon de 4 de montagne modèle 1859",
+"Canon de montagne : PHGCOM, CC BY-SA 3.0",
+"ph"
+],
+"a-c8": [
+"Artillerie à cheval de la Garde impériale",
+"Artillerie à cheval : Édouard Detaille",
+"ph"
+],
+"k-baio": [
+"Sabre-baïonnette du Chassepot",
+"Sabre-baïonnette : Smithsonian Institution",
+"ph"
+],
+"k-soul": [
+"Soldats français de 1870",
+"Soldats français de 1870 : Wikimedia Commons",
+"ph"
+],
+"k-clai": [
+"Clairon de l’infanterie de ligne",
+"Clairon : Alphonse de Neuville, photo Thomas Bresson, CC BY 3.0",
+"ph"
+],
+"k-revo": [
+"Revolver Lefaucheux modèle 1858",
+"Lefaucheux : Gonzolito, CC BY-SA 3.0",
+"ph"
+],
+"k-ecl": [
+"Uhlan en patrouille dans la neige",
+"Uhlans : Christian Sell",
+"ph"
+],
+"k-capo": [
+"Soldats en capote dans la tempête de neige",
+"Hiver 1870-1871 : Christian Sell",
+"ph"
+],
+"p-emprunt-F": [
+"Le gouvernement provisoire de 1870",
+"Gouvernement provisoire : Appert",
+"ph"
+],
+"p-secours-P": [
+"La galerie des Glaces changée en hôpital",
+"Ambulance de Versailles : Wikimedia Commons",
+"ph"
+],
+"p-ballons-F": [
+"Départ de Gambetta en ballon",
+"Départ de Gambetta : Jacques Guiaud et Jules Didier",
+"ph"
+],
+"p-ballons-P": [
+"Cavaliers allemands poursuivant un ballon",
+"Chasse au ballon : gravure d’époque",
+"ph"
+],
+"p-usines-F": [
+"Les usines Cail au quai de Grenelle",
+"Usines Cail : Paul Gauguin",
+"ph"
+],
+"p-usines-P": [
+"Le laminoir",
+"Le laminoir : Adolph Menzel, 1872-1875",
+"ph"
+],
+"p-diplo-F": [
+"Adolphe Thiers",
+"Thiers : Nadar",
+"ph"
+],
+"p-diplo-P": [
+"Alexandre II de Russie",
+"Alexandre II : photographie d’époque",
+"ph"
+],
+"p-ministre-P": [
+"Albrecht von Roon",
+"Roon : Gustav Graef",
+"ph"
+],
+"c-reco-F": [
+"Paysans des Vosges faisant le coup de feu",
+"Francs-tireurs : gravure d’époque",
+"ph"
+],
+"c-reco-P": [
+"Uhlans contre fantassins français",
+"Uhlans au combat : Emil Hünten",
+"ph"
+],
+"c-vivres-F": [
+"Bivouac après le combat du Bourget",
+"Bivouac du Bourget : Alphonse de Neuville",
+"ph"
+],
+"c-vivres-P": [
+"Fantassins prussiens",
+"Infanterie prussienne : Christian Sell",
+"ph"
+],
+"c-munit": [
+"Convoi militaire en route",
+"Convoi militaire : Gustave Oudry",
+"ph"
+],
+"c-visite-P": [
+"Départ du roi Guillaume pour l’armée",
+"Départ du roi Guillaume : Adolph Menzel",
+"ph"
+],
+"c-treve": [
+"Le Salut aux blessés",
+"Le Salut aux blessés : Édouard Detaille",
+"ph"
+],
+"a-csh": [
+"Carabine Sharps modèle 1863",
+"Sharps : SimonATL, CC BY-SA 3.0",
+"ph",
+"a-sha"
+],
+"a-m60": [
+"Fusil à aiguille Dreyse",
+"Dreyse : PHGCOM, CC BY-SA 3.0",
+"",
+"a-dre"
+],
+"a-cwe": [
+"Fusil Werder modèle 1869",
+"Werder : Armémuseum, CC BY 4.0",
+"",
+"a-wer"
+],
+"a-cch": [
+"Fusil Chassepot modèle 1866",
+"Chassepot : Smithsonian Institution",
+"",
+"a-cha"
+],
+"a-k67": [
+"Canon Krupp modèle 1868",
+"Canon Krupp 1868 : Claudiu Nelega, CC BY-SA 2.0",
+"ph",
+"r-krupp"
+],
+"a-rpr": [
+"Mitrailleuse de Reffye",
+"Mitrailleuse de Reffye : Hmaag, CC0",
+"ph",
+"a-ref"
+],
+"k-mitr": [
+"Avant-train et caisses de munitions",
+"Beaune-la-Rolande : Wilfrid Beauquesne",
+"ph",
+"k-cais"
+],
+"k-lun": [
+"Batterie bavaroise en action",
+"Batterie bavaroise : Angelo Jank, 1909",
+"ph",
+"t-batt-P"
+],
+"k-serv": [
+"Servants d’une batterie portant les munitions",
+"Servants bavarois : Angelo Jank, 1909",
+"ph",
+"t-cart-P"
+],
+"p-emprunt-P": [
+"Le roi Guillaume et ses conseillers à Versailles",
+"Quartier général à Versailles : Anton von Werner",
+"ph",
+"p-credits-P"
+],
+"p-secours-F": [
+"Blessés sur le champ de bataille",
+"Blessés de Loigny : Charles Castellani, 1879",
+"ph",
+"t-sante"
+],
+"p-ministre-F": [
+"Gambetta proclame la République",
+"Gambetta : Howard Pyle",
+"ph",
+"p-patrie-F"
+],
+"c-visite-F": [
+"Le général Faidherbe à cheval",
+"Faidherbe à Bapaume, tableau d’époque",
+"ph",
+"p-merite-F"
+],
+"c-espion-F": [
+"Poteaux du télégraphe le long d’une voie ferrée",
+"Voie ferrée : Alphonse de Neuville, armée de la Loire",
+"ph",
+"t-tele"
+],
+"c-espion-P": [
+"Otto von Bismarck",
+"Bismarck : William Holl",
+"ph",
+"p-presse-P"
+],
+"r-goum": [
+"Image populaire des chasseurs d’Afrique",
+"Chasseurs d’Afrique : imagerie Pellerin, Épinal",
+"ph",
+"r-afrique"
+],
+"r-feldl": [
+"Batterie bavaroise en action",
+"Batterie bavaroise : Angelo Jank, 1909",
+"ph",
+"t-batt-P"
 ]
 };

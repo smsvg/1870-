@@ -59,7 +59,7 @@
 
   // ---------- Unités ----------
   const SPEED = { gen: 260, inf: 72, cav: 190, art: 95, mit: 95 };
-  const RANGE = { F: { inf: 1200, cav: 0, art: 2700, mit: 1700 }, P: { inf: 600, cav: 0, art: 3700, mit: 0 } };
+  const RANGE = { F: { inf: 1200, cav: 0, art: 2700, mit: 1700 }, P: { inf: 600, cav: 0, art: 3700, mit: 1500 } };
   const fx = (u, k) => u.fx && u.fx[k] || 1; // effets de l'équipement, du chef et des technologies (voir arsenal.js)
   const range = u => u.fx && u.fx.rb && !RANGE[u.side][u.type] ? u.fx.rb : RANGE[u.side][u.type] * fx(u, 'r');
   const foe = s => s === 'F' ? 'P' : 'F';

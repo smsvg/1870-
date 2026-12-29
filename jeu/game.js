@@ -251,6 +251,8 @@
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.act) return; if (window.CAMP && document.body.classList.contains('camp') && CAMP.click(d)) return;
     if (d.b) { M.decide(G, d.b); panelKey = ''; } if (d.fa) { G.ev = []; M.feat(G, d.fa); const v = G.ev; delete G.ev; events(v); blip(); } if ('brief' in d) { brief(); return; } if ('snd' in d) { sound = !sound; b.textContent = 'Son : ' + (sound ? 'oui' : 'non'); return; }
     if ('relief' in d) { VUE.regler(VUE.F === 1); b.textContent = 'Relief : ' + (VUE.F === 1 ? 'non' : 'oui'); setTimeout(() => { MAP.build(); fix(); }, 30); return; }
+    if (d.ann) { annonces = (annonces + 1) % 3; try { localStorage.setItem('g1870-annonces', annonces); } catch (_) { } b.textContent = 'Annonces : ' + NA[annonces]; return; }
+    if (d.ou) { const l = G.log[d.ou]; cam.x = l.x; cam.y = l.y; cam.z = Math.max(cam.z, .09); fix(); }
     if ('init' in d) { G.init = !G.init; panelKey = ''; b.textContent = 'Troupes sans ordre : ' + (G.init ? 'autonomes' : 'attendent'); return; }
     if ('quit' in d) { const c = G && G.camp != null; if (!G.over) save(); if (c) { G = null; $('sheet').hidden = true; CAMP.restore(); return; } menu(); }
     if ('camp' in d) { const g0 = G; G = null; $('sheet').hidden = true; CAMP.done(g0); return; } if ('look' in d) { $('sheet').hidden = true; return; }
@@ -300,7 +302,12 @@
     }
   }
   $('vps').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = M.VILLAGES.find(q => q.id === b.dataset.v); cam.x = p.x; cam.y = p.y; fix(); };
-  function say(txt, kind, x, y) { feed.push({ txt, kind, x, y, until: performance.now() + 6500 }); if (feed.length > 3) feed.shift(); drawFeed(); }
+  // annonces : une seule ligne fine et brève ; tout le reste est dans le journal, qu'on ouvre d'un geste
+  const NA = ['aucune', 'importantes', 'toutes']; let annonces = 1, lus = null; try { const v = localStorage.getItem('g1870-annonces'); if (v != null) annonces = +v; } catch (_) { }
+  const grave = l => l.kind === 'info' || / passe aux | tiennent leurs |Fait d’armes|Il faut les garder/.test(l.txt) || l.kind === G.player && /hors de combat/.test(l.txt);
+  const compte = () => $('jrn').classList.toggle('neuf', G.log.length > 0 && G.log[G.log.length - 1] !== lus);
+  $('jrn').onclick = () => { lus = G.log[G.log.length - 1]; compte(); paused = true; hud(); sheet(`<h2>Journal</h2><p>Touche une ligne pour aller voir sur la carte.</p><ol class="jrn vif">${G.log.map((l, i) => [l, i]).reverse().slice(0, 80).map(([l, i]) => `<li class="${l.kind}"><button data-ou="${i}" ${l.x == null ? 'disabled' : ''}><b>${hm(l.t)}</b> ${l.txt}</button></li>`).join('') || '<li>Rien à signaler.</li>'}</ol><div class="btns"><button data-close class="go">Continuer</button><button data-ann="1">Annonces : ${NA[annonces]}</button></div>`); };
+  function say(txt, kind, x, y) { feed.push({ txt, kind, x, y, until: performance.now() + 3600 }); if (feed.length > 1) feed.shift(); drawFeed(); }
   function drawFeed() { $('feed').innerHTML = feed.map((f, i) => `<button data-i="${i}" class="${f.kind === 'F' || f.kind === 'P' ? f.kind : ''}">${f.txt}</button>`).join(''); }
   $('feed').onclick = e => { const b = e.target.closest('button'), f = b && feed[b.dataset.i]; if (f && f.x != null) { cam.x = f.x; cam.y = f.y; fix(); } };
   const TIPS = () => ['', (G.player === 'F' ? 'Tu commandes les Français, sous le drapeau tricolore. ' : 'Tu commandes les Prussiens, sous le drapeau noir et blanc. ') + sc.tip[G.player] + ' Touche une de tes lignes.',
@@ -346,7 +353,7 @@
         }
       } else if (e.k === 'melee') { for (let i = 0; i < 3; i++) puff(e.x + rn(300), e.y + rn(300), 30, 2, .5, 't'); rattle(e.x, e.y); }
       else if (e.k === 'choc') { fx.push({ k: 'mot', x: e.x, y: e.y, t: 0, max: 1.6 }, { k: 'ring', x: e.x, y: e.y, t: 0, max: .6, c: '#ffd98a' }); for (let i = 0; i < 12; i++) puff(e.x + rn(420), e.y + rn(420), 34, 2.4, .6, 't'); burst(420, .5, .35 * near(e.x, e.y)); rattle(e.x, e.y); }
-      else if (e.k === 'phase') banner(e.p.n, e.p.x, '', 'Ce jour-là, à ' + hm(e.p.t)); else if (e.k === 'feat' && (e.f.s === G.player || U(M.team(G, e.f)[0]?.id ?? 0).vis)) { fx.push({ k: 'ring', x: e.x, y: e.y, t: 0, max: 1.2, c: '#f2cf63' }); if (e.f.s !== G.player) banner(e.f.n, e.f.x, e.f.s); }
+      else if (e.k === 'phase') { if (annonces === 2) banner(e.p.n, e.p.x, '', 'Ce jour-là, à ' + hm(e.p.t)); } else if (e.k === 'feat' && (e.f.s === G.player || U(M.team(G, e.f)[0]?.id ?? 0).vis)) { fx.push({ k: 'ring', x: e.x, y: e.y, t: 0, max: 1.2, c: '#f2cf63' }); if (e.f.s !== G.player) annonces === 2 ? banner(e.f.n, e.f.x, e.f.s) : annonces && say(hm(G.t) + '. ' + e.f.n, e.f.s, e.x, e.y); }
     }
   }
 
@@ -541,7 +548,7 @@
   // ---------- Partie ----------
   function save() { if (!G || G.over && G.camp == null) return; try { const s = { G: { ...G, ev: undefined }, cam, level }; localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { } }
   const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.G && s.G.v === 2 && (!s.G.over || s.G.camp != null) ? s : null; } catch (_) { return null; } };
-  function enter() { sc = BATAILLES.find(s => s.id === G.sc) || BATAILLES[0]; M.load(sc); if (mapId !== sc.id || freshMap) { MAP.build(); mapId = sc.id; freshMap = false; } for (const k in burn) delete burn[k]; $('phase').hidden = true; men = new Map(); document.body.className = G.player; fx = []; feed = []; drawFeed(); sel.clear(); mode = ''; but = pile = drag = null; cadre = false; montreCadre(); seenLog = G.log.length; vpKey = panelKey = faKey = ''; $('faits').innerHTML = ''; last = 0; acc = 0; size(); draw1(); showTip(); }
+  function enter() { sc = BATAILLES.find(s => s.id === G.sc) || BATAILLES[0]; M.load(sc); if (mapId !== sc.id || freshMap) { MAP.build(); mapId = sc.id; freshMap = false; } for (const k in burn) delete burn[k]; $('phase').hidden = true; men = new Map(); document.body.className = G.player; fx = []; feed = []; drawFeed(); sel.clear(); mode = ''; but = pile = drag = null; cadre = false; montreCadre(); seenLog = G.log.length; lus = G.log[G.log.length - 1]; compte(); vpKey = panelKey = faKey = ''; $('faits').innerHTML = ''; last = 0; acc = 0; size(); draw1(); showTip(); }
   let mapId = '', freshMap = false;
   function begin(...a) { audio(); $('load').hidden = false; setTimeout(() => { try { begin0(...a); } finally { $('load').hidden = true; } }, 40); } // laisse le temps d'afficher l'attente
   function begin0(side, mod, camp) { M.load(sc); freshMap = true; G = M.newGame({ player: side, level, mod }); if (camp != null) G.camp = camp; paused = true; speed = 1; tip = camp > 2 ? 0 : 1; { const a = G.units.filter(u => M.act(u) && u.type !== 'gen' && (u.side === side || G.units.some(e => e.side === side && M.act(e) && M.dist(u, e) < 3500))), X = a.map(u => u.x), Y = a.map(u => u.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2; cam.z = Math.max(.05, Math.min(.13, vw / (x1 - x0 + 1100), (vh - 260) / ((y1 - y0 + 900) * VUE.F))); } ended = false; enter(); brief(); }
@@ -568,7 +575,7 @@
     if (run) {
       acc += dt * speed * .9; G.ev = []; let n = 0; while (acc >= .1 && n++ < 8) { M.step(G, .1); acc -= .1; } if (n >= 8) acc = 0;
       const ev = G.ev; delete G.ev; events(ev);
-      if (ev.some(e => e.k === 'log')) { const n = ev.filter(e => e.k === 'log').length; for (const l of G.log.slice(-n)) if (l.kind !== 'phase' && !/^Fait d/.test(l.txt) && (l.kind === 'info' || l.kind === G.player || l.x == null || !G.units.some(u => u.side !== G.player && !u.vis && u.x === l.x && u.y === l.y))) say(hm(l.t) + '. ' + l.txt, l.kind, l.x, l.y); }
+      if (ev.some(e => e.k === 'log')) { const n = ev.filter(e => e.k === 'log').length; compte(); for (const l of G.log.slice(-n)) if ((annonces === 2 || annonces && grave(l)) && l.kind !== 'phase' && !/^Fait d/.test(l.txt) && (l.kind === 'info' || l.kind === G.player || l.x == null || !G.units.some(u => u.side !== G.player && !u.vis && u.x === l.x && u.y === l.y))) say(hm(l.t) + '. ' + l.txt, l.kind, l.x, l.y); }
       if (now - saveT > 8000) { saveT = now; save(); }
     }
     if (feed.length && feed[0].until < now) { feed.shift(); drawFeed(); }

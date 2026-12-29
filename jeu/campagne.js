@@ -43,6 +43,7 @@
     if (b === 'heri' && won('mans')) { e.men.P *= .93; add('F', 'Chanzy tient au Mans : aucun renfort allemand ne part vers Belfort.'); }
     const me = C.player, ra = ARS.gen(C, 'rail'); if (ra && SC(b).oob.some(q => q[0] === me && q[7] > SC(b).start)) { e.shift[me] = (e.shift[me] || 0) - ra; add(me, `Chemins de fer : tes renforts arrivent ${ra} minutes plus tôt.`); }
     if (c) { const L = renforts(b); if (L.length) { e.add = [...e.add, ...L]; add(me, `Renforts obtenus à ${me === 'F' ? 'Paris' : 'Berlin'} : ${L.map(q => q[3]).join(', ')}.`); } }
+    for (const id of C.carte || []) { const q = ARS.coup(id); if (!q) continue; if (q.ret) { const o = other(me); if (SC(b).oob.some(z => z[0] === o && z[7] > SC(b).start)) { e.shift[o] = (e.shift[o] || 0) + q.ret; add(me, `${q.n[me === 'F' ? 0 : 1]} : les renforts ennemis arrivent ${q.ret} minutes plus tard.`); } else { e.men[o] *= .95; add(me, `${q.n[me === 'F' ? 0 : 1]} : l’ennemi perd 5 % de ses hommes en route.`); } } else add(me, `${q.n[me === 'F' ? 0 : 1]} : ${q.e[0].toLowerCase() + q.e.slice(1)}.`); }
     if (C.rep >= 70) { e.q[C.player] += .03; add(C.player, 'Ta réputation galvanise les hommes.'); } else if (C.rep < 25) { e.q[C.player] -= .03; add(other(C.player), 'Tes hommes doutent de toi.'); }
     return e;
   }
@@ -96,6 +97,7 @@
       const us = SC(b).oob.filter(o => o[0] === s), tot = us.reduce((a, o) => a + o[4], 0), f = clamp(1 - (s === 'F' ? F : P) / tot, .4, 1);
       for (const o of us) { const r = { ...rec(s, o[3]) }; r.r = clamp(clamp(r.r, .3, 1) * f, .3, 1); r.xp = Math.min(3, r.xp + .3); if (s === me) promo(r, o[3], 30, 0, out); C.units[key(s, o[3])] = r; }
     }
+    if (G) C.carte = []; // les coups joués ont servi
     const p = W(b); if (w === 'P') { C.will.F -= p; C.will.P += p * .3; } else if (w === 'F') { C.will.P -= p * 1.6; C.will.F += p * .6; } else { C.will.F -= p * .4; C.will.P -= p * .4; } for (const s of ['F', 'P']) C.will[s] = clamp(C.will[s], 0, 100);
     for (const k in C.units) if (k[0] === ai) C.units[k].r = Math.min(1, C.units[k].r + (1 - C.units[k].r) * .6); // l'adversaire comble plus de la moitié de ses pertes
     const good = w === me, draw = w === 'N', back = Math.round((me === 'F' ? F * .15 : P * .35) / 50) * 50;
@@ -110,7 +112,7 @@
     return { rec: Math.round(r * f * ARS.gen(C, 'rec') * (F ? 2 : 1) / 50) * 50, mat: k(Math.round(m * f), 3, [6, 4, 2]) + ARS.gen(C, 'mat'), off: k(i ? 0 : o, 2, [2, 1, 1]), pol: k(q.pol, 3, [3, 2, 1]), sci: k(q.sci, 3, [4, 3, 2]) };
   }
   const lot = (b, i) => { if (b === 'buze') return { pol: 0, sci: 0 }; const q = ARS.butin(grand(b), i); if (grand(b)) q.sci += ARS.gen(C, 'sci'); return q; };
-  function chapitre() { C.ch++; C.infl = C.rep >= 60 ? 1 : 0; C.pol += C.infl; depot(); }
+  function chapitre() { C.ch++; C.infl = (C.rep >= 60 ? 1 : 0) + ARS.gen(C, 'infl'); C.pol += C.infl; depot(); }
   function next(b) { const c = ch(); if (b === c.g || (!c.g && !c.m.some(open))) { for (const m of c.m) if (open(m)) { const h = SC(m).hist; settle(m, h.w, h.F, h.P, null, true); } chapitre(); } }
   const ended = () => C.rep <= 0 || C.ch >= CH.length;
   function store() { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (_) { } }
@@ -216,14 +218,14 @@
     if (ended()) return; if (notes) { after(); return; } if (C.seen < C.ch) dispatch();
   }
   const hide = () => { on = false; };
-  function dispatch() { const c = ch(); C.seen = C.ch; store(); GAME.sheet(`<div class="dep"><small>Dépêche du ${c.d}</small><h2>${c.n[0]}</h2><p>${c.n[1]()}</p></div>${C.infl ? '<p>Ta réputation t’ouvre des portes : <b>+1</b> point politique.</p>' : ''}${C.dep ? `<p>Des brigades quittent la campagne. Tu récupères ${[C.dep.m && `<b>${C.dep.m}</b> matériel`, C.dep.f && `<b>${C.dep.f}</b> ${C.dep.f > 1 ? 'officiers' : 'officier'}`].filter(Boolean).join(' et ')}.</p>` : ''}<p><b>${c.t}</b> : ${c.m.length > 1 ? c.m.length + ' missions s’ouvrent' : 'une mission s’ouvre'} sur la carte.${c.g ? ` Chacune prépare la grande bataille du chapitre, ${SC(c.g).name}.` : ' Ensuite viendra l’armistice.'}</p><div class="btns"><button class="go" data-go="1">Voir la carte</button></div>`); }
+  function dispatch() { const c = ch(); C.seen = C.ch; store(); GAME.sheet(`<div class="dep"><small>Dépêche du ${c.d}</small><h2>${c.n[0]}</h2><p>${c.n[1]()}</p></div>${C.infl ? `<p>Ta réputation et tes appuis t’ouvrent des portes : <b>+${C.infl}</b> ${C.infl > 1 ? 'points politiques' : 'point politique'}.</p>` : ''}${C.dep ? `<p>Des brigades quittent la campagne. Tu récupères ${[C.dep.m && `<b>${C.dep.m}</b> matériel`, C.dep.f && `<b>${C.dep.f}</b> ${C.dep.f > 1 ? 'officiers' : 'officier'}`].filter(Boolean).join(' et ')}.</p>` : ''}<p><b>${c.t}</b> : ${c.m.length > 1 ? c.m.length + ' missions s’ouvrent' : 'une mission s’ouvre'} sur la carte.${c.g ? ` Chacune prépare la grande bataille du chapitre, ${SC(c.g).name}.` : ' Ensuite viendra l’armistice.'}</p><div class="btns"><button class="go" data-go="1">Voir la carte</button></div>`); }
   function after() { const o = notes, sc = SC(o.b), me = o.w === C.player, t = fxText(o.b, o.w); notes = null; GAME.sheet(`${art(o.b)}<h2>${sc.name} : ${o.w === 'N' ? 'indécis' : me ? 'victoire' : 'défaite'}</h2><div class="res">${o.l.map(x => `<span>${x}</span>`).join('')}</div>${t && o.w !== 'N' ? `<p>Conséquence : ${t}.</p>` : ''}${o.o && o.o.length ? `<h3>Tes officiers</h3><ul class="ofl">${o.o.slice(0, 6).join('')}${o.o.length > 6 ? `<li>Et ${o.o.length - 6} ${o.o.length > 7 ? 'autres' : 'autre'}.</li>` : ''}</ul>` : ''}<p>${C.rep <= 0 ? 'Ta réputation est ruinée. Le ministère te retire ton commandement.' : C.rep < 25 ? 'Attention : à zéro de réputation, tu perds ton commandement.' : 'Les recrues attendent au camp. Complète tes unités avant le prochain combat.'}</p><div class="btns"><button data-army="army">Mon armée</button><button data-army="armes">Armes</button><button class="go" data-go="1">Suite</button></div>`); }
   function pick(b) { if (ended()) return; sel = b && open(b) ? b : null; if (b && !open(b)) { const r = C.res[b]; GAME.sheet(`${art(b)}<h2>${SC(b).name}</h2><p>${SC(b).ends[r.w][1]}</p><p>Pertes : ${nf(r.F)} Français et ${nf(r.P)} Allemands.</p><div class="btns"><button class="go" data-close>Fermer</button></div>`); } panel(); focus(); $('wcard').scrollTop = 0; }
   const men = (b, s) => { const e = effects(b); return [...SC(b).oob, ...e.add].filter(o => o[0] === s).reduce((a, o) => a + o[4] * clamp(rec(s, o[3]).r, .3, 1) * e.men[s], 0); };
   const avoir = () => [[Math.round(C.rep), 'réputation'], [nf(C.rec), 'recrues'], [C.mat, 'matériel'], [C.off, C.off > 1 ? 'officiers' : 'officier'], [C.pol, 'politique'], [C.sci, C.sci > 1 ? 'études' : 'étude']].map(([v, n]) => `<span><b>${v}</b>${n}</span>`).join('');
   // les quatre entrées du camp, toujours sous le pouce : sur la carte, devant une mission et dans le camp
   const NAV = [['army', 'Armée', '<path d="M4 3h16v10c0 5-4 7-8 9-4-2-8-4-8-9z"/><path d="M7 15L17 6"/>'], ['armes', 'Armes', '<path d="M4 20l5-5M8 16L20 4M13 11l2 3M20 4v3"/><path d="M4 4l16 16"/>'], ['tec', 'Techno', '<path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zM12 5v15"/>'], ['pol', 'Politique', '<path d="M3 9l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>']];
-  const alerte = k => k === 'army' ? dons() : k === 'tec' ? ARS.TECHS.filter(t => etat(t) === 'pos' && C.sci >= t.c).length : k === 'pol' ? ARS.APPUIS.filter(a => !C.app.includes(a.id) && C.pol >= a.c).length + ARS.RENFORTS[C.player].filter(q => !C.renf.includes(q.n) && !(q.ch > C.ch) && C.pol >= q.c).length : 0;
+  const alerte = k => k === 'army' ? dons() : k === 'tec' ? ARS.TECHS.filter(t => etat(t) === 'pos' && C.sci >= t.c).length : k === 'pol' ? ARS.APPUIS.filter(a => !C.app.includes(a.id) && !(a.ch > C.ch) && C.pol >= a.c).length + ARS.RENFORTS[C.player].filter(q => !C.renf.includes(q.n) && !(q.ch > C.ch) && C.pol >= q.c).length : 0;
   const nav = (at, cur) => NAV.map(([k, n, p]) => { const w = alerte(k); return `<button data-${at}="${k}" class="${cur === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}${w ? `<i aria-label="${w} à voir">${w}</i>` : ''}</button>`; }).join('');
   const dons = () => roster().filter(u => ARS.attente(rec(C.player, u.name).o || neuf()) > 0).length;
   function panel() {
@@ -257,7 +259,7 @@
   };
   $('wmenu').onclick = () => GAME.sheet('<h2>La guerre de 1870</h2><p>Touche un médaillon sur la carte pour voir une mission. Les missions rapportent des renforts et préparent la grande bataille du chapitre, le médaillon rouge.</p><p>Ta réputation monte avec les victoires et baisse avec les défaites. À 60 ou plus, elle rapporte un point politique par chapitre. À zéro, tu perds ton commandement.</p><p>Les quatre boutons du bas restent toujours là. <b>Armée :</b> recrues, chefs et réglages de chaque brigade. <b>Armes :</b> donne une arme à toute l’armée d’un geste, ou brigade par brigade. <b>Techno :</b> les études débloquent de nouvelles armes. <b>Politique :</b> les points gagnés au combat achètent appuis, renforts et faveurs.</p><p>La partie est enregistrée sur cet appareil à chaque étape.</p><div class="btns"><button data-close class="go">Continuer</button><button data-home="1">Accueil</button></div>' + (facile() ? '<p>Difficulté : <b>facile</b>.</p>' : '<div class="btns"><button data-facile="1">Passer cette campagne en facile<small>points offerts tout de suite, gains bien plus rapides</small></button></div>'));
   // ---------- Le camp : armée, technologies, politique ----------
-  const vue = { a: 'inf', o: '', v: 'army', c: '', u: null, t: 'tir', y: 0 }, ico = { inf: 'Infanterie', cav: 'Cavalerie', art: 'Artillerie', mit: 'Mitrailleuses' }, SI = () => C.player === 'F' ? 0 : 1;
+  const vue = { p: 'app', a: 'inf', o: '', v: 'army', c: '', u: null, t: 'tir', y: 0 }, ico = { inf: 'Infanterie', cav: 'Cavalerie', art: 'Artillerie', mit: 'Mitrailleuses' }, SI = () => C.player === 'F' ? 0 : 1;
   const puces = f => { const L = ARS.dire(f); return L.length ? `<span class="pu">${L.map(([t, ok]) => `<i class="${ok ? 'up' : 'dn'}">${t}</i>`).join('')}</span>` : ''; };
   const verrou = a => a.t && !C.tech.includes(a.t) ? 'Technologie : ' + ARS.tech(a.t).n[SI()] : a.ch > C.ch ? 'À partir du ' + CH[a.ch].d : '';
   const avenir = n => CH.slice(C.ch).flatMap(c => [...c.m, c.g]).filter(b => b && open(b) && [...SC(b).oob, ...effects(b).add].some(o => o[0] === C.player && o[3] === n)).length;
@@ -335,10 +337,15 @@
   const credits = () => window.IMAGES ? `<details class="cr"><summary>Origine des images</summary><ul>${[...new Set(Object.values(IMAGES).map(q => q[1]))].map(t => `<li>${t}</li>`).join('')}</ul></details>` : '';
   function politique() {
     const s = SI(), nom = { rec: 'recrues', mat: 'matériel', off: 'officiers', sci: 'études' }, pt = c => c + (c > 1 ? ' points' : ' point');
-    return `<div class="fbr"><p>Les victoires te donnent du poids à ${s ? 'Berlin' : 'Paris'}. Tu as <b>${pt(C.pol)}</b>.</p>
-      <h3>Appuis, pour toute la guerre</h3><div class="its">${ARS.APPUIS.map(a => { const on = C.app.includes(a.id); return `<button class="it ${on ? 'on' : ''}" data-app="${a.id}" ${on || C.pol < a.c ? 'disabled' : ''}>${imCote('p-' + a.id, 'gd')}<b>${a.n[s]}</b><em>${on ? 'Obtenu' : pt(a.c)}</em><span class="pu"><i class="up">${a.e}</i></span><small>${a.x[s]}</small></button>`; }).join('')}</div>
-      <h3>Renforts, dans toutes les grandes batailles</h3><p>Ils gardent leurs pertes, leurs armes et leur chef, comme tes autres brigades.</p><div class="its">${ARS.RENFORTS[C.player].map(q => { const on = C.renf.includes(q.n), why = q.ch > C.ch ? 'À partir du ' + CH[q.ch].d : ''; return `<button class="it ${on ? 'on' : ''}" data-renf="${q.n}" ${on || why || C.pol < q.c ? 'disabled' : ''}>${im('r-' + q.id, 'gd')}<b>${q.n}</b><em>${on ? 'Dans l’armée' : why ? '' : pt(q.c)}</em><small>${ico[q.ty]}, ${q.ty === 'art' ? q.men / 25 + ' pièces' : nf(q.men) + ' hommes'}${q.q >= 1.15 ? ', troupe d’élite' : ''}. ${q.x}</small>${why ? `<small class="ver">${why}</small>` : ''}</button>`; }).join('')}</div>
-      <h3>Faveurs, autant que tu veux</h3><div class="un shop">${ARS.FAVEURS.map(f => `<button data-fav="${f.id}" ${C.pol < f.c ? 'disabled' : ''}>+${nf(f.v)} ${nom[f.id]}<small>${pt(f.c)}</small></button>`).join('')}</div>${credits()}</div>`;
+    const carte = (img, at, on, dis, t, cout, e, x, why) => `<button class="cp ${on ? 'on' : ''} ${why ? 'fer' : ''}" ${at} ${dis ? 'disabled' : ''}><span class="ci">${img}<em>${cout}</em></span><b>${t}</b><i>${e}</i><small>${x}</small>${why ? `<small class="ver">${why}</small>` : ''}</button>`, tot = q => q.ch > C.ch ? 'À partir du ' + CH[q.ch].d : '';
+    const ONG = [['app', 'Appuis'], ['coup', 'Coups'], ['renf', 'Renforts'], ['fav', 'Faveurs']], L = C.carte || [], cote = k => imCote(k, 'gd');
+    const corps = {
+      app: () => `<p>Ces cartes durent toute la guerre.</p><div class="cps">${ARS.APPUIS.map(a => { const on = C.app.includes(a.id), why = on ? '' : tot(a); return carte(cote('p-' + a.id), `data-app="${a.id}"`, on, on || why || C.pol < a.c, a.n[s], on ? 'Obtenu' : pt(a.c), a.e, a.x[s], why); }).join('')}</div>`,
+      coup: () => `<p>Ces cartes servent à ta <b>prochaine bataille</b>, puis disparaissent. Touche une carte jouée pour la reprendre.</p><div class="cps">${ARS.COUPS.map(q => { const on = L.includes(q.id); return carte(cote('c-' + q.id), `data-coup="${q.id}"`, on, !on && C.pol < q.c, q.n[s], on ? 'Jouée' : pt(q.c), q.e, q.x[s], ''); }).join('')}</div>`,
+      renf: () => `<p>Ils se battent dans toutes les grandes batailles. Ils gardent leurs pertes, leurs armes et leur chef.</p><div class="cps">${ARS.RENFORTS[C.player].map(q => { const on = C.renf.includes(q.n), why = on ? '' : tot(q); return carte(im('r-' + q.id, 'gd'), `data-renf="${q.n}"`, on, on || why || C.pol < q.c, q.n, on ? 'Dans l’armée' : pt(q.c), `${ico[q.ty]}, ${q.ty === 'art' || q.ty === 'mit' ? q.men / 25 + ' pièces' : nf(q.men) + ' hommes'}${q.q >= 1.15 ? ', élite' : ''}`, q.x, why); }).join('')}</div>`,
+      fav: () => `<p>Autant de fois que tu veux.</p><div class="un shop">${ARS.FAVEURS.map(f => `<button data-fav="${f.id}" ${C.pol < f.c ? 'disabled' : ''}>+${nf(f.v)} ${nom[f.id]}<small>${pt(f.c)}</small></button>`).join('')}</div>${credits()}`
+    };
+    return `<div class="fbr"><div class="ty">${ONG.map(([k, n]) => `<button data-py="${k}" class="${vue.p === k ? 'on' : ''}">${n}</button>`).join('')}</div><p>Tu as <b>${pt(C.pol)}</b> à dépenser à ${s ? 'Berlin' : 'Paris'}. Les victoires en rapportent.</p>${corps[vue.p]()}</div>`;
   }
   // Équipe une brigade ; rend faux si l'arme est verrouillée ou trop chère.
   function equiper(u, w, k) {
@@ -354,7 +361,8 @@
     else if (d.arme && B) equiper(B, d.arme); else if (d.kit && B) equiper(B, null, d.kit); else if (d.same && B) { const r = rec(me, B.name); for (const q of roster()) if (q.corps === B.corps && q.type === B.type && q.name !== B.name) { if (r.w) equiper(q, r.w); if (r.k) equiper(q, null, r.k); } }
     else if ((d.don || d.etm) && B) { const r = { ...rec(me, B.name) }, o = { ...(r.o || neuf()) }; if (d.don) { if (ARS.attente(o) < 1) return true; o.s = [...o.s, d.don]; } else { if (C.off < 1) return true; C.off--; o.x += 80; } r.o = o; C.units[key(me, B.name)] = r; }
     else if (d.tec) vue.t = d.tec; else if (d.buyt) { const t = ARS.tech(d.buyt); if (etat(t) === 'pos' && C.sci >= t.c) { C.sci -= t.c; C.tech.push(t.id); } }
-    else if (d.app) { const a = ARS.APPUIS.find(q => q.id === d.app); if (!C.app.includes(a.id) && C.pol >= a.c) { C.pol -= a.c; C.app.push(a.id); } } else if (d.renf) { const q = ARS.RENFORTS[me].find(z => z.n === d.renf); if (!C.renf.includes(q.n) && C.pol >= q.c && !(q.ch > C.ch)) { C.pol -= q.c; C.renf.push(q.n); } }
+    else if (d.app) { const a = ARS.APPUIS.find(q => q.id === d.app); if (!C.app.includes(a.id) && !(a.ch > C.ch) && C.pol >= a.c) { C.pol -= a.c; C.app.push(a.id); } } else if (d.renf) { const q = ARS.RENFORTS[me].find(z => z.n === d.renf); if (!C.renf.includes(q.n) && C.pol >= q.c && !(q.ch > C.ch)) { C.pol -= q.c; C.renf.push(q.n); } }
+    else if (d.py) vue.p = d.py; else if (d.coup) { const q = ARS.coup(d.coup), L = C.carte || []; if (L.includes(q.id)) { C.pol += q.c; C.carte = L.filter(z => z !== q.id); } else if (C.pol >= q.c) { C.pol -= q.c; C.carte = [...L, q.id]; } }
     else if (d.fav) { const f = ARS.FAVEURS.find(q => q.id === d.fav); if (C.pol >= f.c) { C.pol -= f.c; C[f.id] += f.v; } } else return false;
     return true;
   }
@@ -369,7 +377,7 @@
       if (d.army) { vue.v = d.army; vue.u = null; army(); return true; }
       if (d.h) { const sc = SC(sel); GAME.close(); finish(settle(sc.id, sc.hist.w, sc.hist.F, sc.hist.P, null)); return true; } if (d.home) { GAME.close(); hide(); GAME.menu(); return true; }
       if (!agir(d)) { if ('close' in d && C && !ended() && C.seen < C.ch) { GAME.close(); dispatch(); return true; } return false; }
-      store(); const s = dz().scrollTop, top = d.v || d.vt || d.ty || 'u' in d; army(); dz().scrollTop = 'u' in d && !d.u ? vue.y : top ? 0 : s; panel(); return true;
+      store(); const s = dz().scrollTop, top = d.v || d.vt || d.ty || d.py || 'u' in d; army(); dz().scrollTop = 'u' in d && !d.u ? vue.y : top ? 0 : s; panel(); return true;
     },
     _: { nav, get C() { return C; }, modFor, list, next, recruit, roster, ended, CH, effects, settle, rec, pick, vue, agir, army, store, spots: () => spots, cam }
   };
