@@ -29,7 +29,7 @@ const SOUTIENS=[
 const corne=()=>/^(pirates|insurg)$/.test(S.sc);
 const AP=()=>S.ap||(S.ap={p:4,t:S.t+7200,q:[],cd:{}}),ptsAp=()=>S.L?S.L.pc:AP().p,prixAp=v=>{if(S.L)S.L.pc-=v;else AP().p-=v};
 const soutiens=g=>g==='ops'?(S.ecole||S.sc==='nucleaire'?[]:OPS):SOUTIENS.filter(o=>(!g||o.g===g)&&(!o.si||o.si()));
-const baseSout=()=>S.units.filter(u=>u.side===S.cote&&u.nat===S.moi&&u.pv>0&&(u.c==='aero'||u.k==='ship'&&u.air&&/pa|amph/.test(cls(u).f))).sort((a,b)=>(b.c==='aero')-(a.c==='aero'))[0];
+const baseSout=()=>S.units.filter(u=>estMoi(u)&&u.pv>0&&(u.c==='aero'||u.k==='ship'&&u.air&&/pa|amph/.test(cls(u).f))).sort((a,b)=>(b.c==='aero')-(a.c==='aero'))[0];
 function refusAp(o){const A=AP();if(o.ok&&o.ok())return o.ok();if((A.cd[o.k]||0)>S.t)return'Disponible dans '+duree0(A.cd[o.k]-S.t);if(o.g==='renfort'&&TS[o.k]&&!baseSout())return'Aucune base ni porte-avions à vous';if(ptsAp()<o.p)return'Il manque '+(o.p-ptsAp())+' point'+(o.p-ptsAp()>1?'s':'');return''}
 const duree0=s=>{const m=Math.ceil(s/60);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'')};
 function demanderAp(k,x,y,c){const o=SOUTIENS.find(o=>o.k===k),A=AP(),r=refusAp(o);if(r)return[0,r];

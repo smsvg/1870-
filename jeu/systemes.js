@@ -14,14 +14,14 @@ const nbEq=u=>u.c==='cargo'?1:cls(u).f==='pa'?4:cls(u).f==='dd'?3:2,POSTES=[['fe
 const gravite=(u,p)=>p==='feu'?u.feu:p==='eau'?u.eau||0:(u.sys[p]??1)<.97?1-u.sys[p]:0;
 function equipes(u){if(!u.eq)u.eq={};if(u.eqm){for(const [p] of POSTES)if(gravite(u,p)<=0)u.eq[p]=0;if(POSTES.some(([p])=>u.eq[p]))return u.eq}u.eqm=0;u.eq={};let n=nbEq(u);if((u.eau||0)>0){u.eq.eau=1;n--}if(n&&u.feu>0){u.eq.feu=1;n--}if(n&&(u.eau||0)>.35){u.eq.eau++;n--}if(n&&u.feu>1){u.eq.feu++;n--}for(const p of ['prop','radar','arm','pont'])if(n&&gravite(u,p)>.02){u.eq[p]=1;n--}return u.eq}
 function avaries(u){const q=equipes(u),av=u.pv;
- if(u.feu>0){const n=q.feu||0;u.pv-=.32*u.feu;if(R()<.04+.075*n)u.feu--;else if(!n&&R()<.025&&u.feu<4)u.feu++;if(!u.feu&&u.nat===S.moi&&u.side===S.cote)journal(u.side,u.nom+' : incendie maîtrisé',1,u.x,u.y)}
- if(u.eau>0){const n=q.eau||0;u.pv-=.55*u.eau;u.eau=Math.max(0,Math.min(1,u.eau+(n?-.0075*n:.004)));if(!u.eau&&u.nat===S.moi&&u.side===S.cote)journal(u.side,u.nom+' : voie d’eau colmatée',1,u.x,u.y)}
+ if(u.feu>0){const n=q.feu||0;u.pv-=.32*u.feu;if(R()<.04+.075*n)u.feu--;else if(!n&&R()<.025&&u.feu<4)u.feu++;if(!u.feu&&estMoi(u))journal(u.side,u.nom+' : incendie maîtrisé',1,u.x,u.y)}
+ if(u.eau>0){const n=q.eau||0;u.pv-=.55*u.eau;u.eau=Math.max(0,Math.min(1,u.eau+(n?-.0075*n:.004)));if(!u.eau&&estMoi(u))journal(u.side,u.nom+' : voie d’eau colmatée',1,u.x,u.y)}
  for(const s of ['prop','radar','arm','pont'])if(s!=='pont'||u.sys.pont<1)u.sys[s]=Math.min(1,u.sys[s]+.0018+.0045*(q[s]||0)*(1+.12*nivX(u)));if(u.pv<=0&&av>0){u.pv=0;couler(u)}}
 // ---------- demandes aux alliés ----------
-const allies=()=>[...new Set(S.units.filter(u=>u.side===S.cote&&u.nat!==S.moi&&u.pv>0&&(u.k==='ship'||u.k==='sub')&&!/cargo|brf/.test(u.c)&&!u.conv).map(u=>u.nat))];
+const allies=()=>[...new Set(S.units.filter(u=>u.side===S.cote&&!estMoi(u)&&u.pv>0&&(u.k==='ship'||u.k==='sub')&&!/cargo|brf/.test(u.c)&&!u.conv).map(u=>u.nat))];
 const credits=()=>{S.cr=S.cr||{};for(const n of allies())if(S.cr[n]===undefined)S.cr[n]=2;return S.cr};
 const depense=n=>{S.cr[n]--;S.crt=S.crt||S.t+9000};
-const mAllies=()=>S.units.filter(u=>cls(u).f!=='sn'&&u.side===S.cote&&u.nat!==S.moi&&u.pv>0&&!u.conv&&(u.k==='ship'||u.k==='sub'));
+const mAllies=()=>S.units.filter(u=>cls(u).f!=='sn'&&u.side===S.cote&&!estMoi(u)&&u.pv>0&&!u.conv&&(u.k==='ship'||u.k==='sub'));
 // frappe ou poursuite d'un contact ennemi ; renvoie [accepté, réponse]
 function demandeCible(k){const cr=credits(),N=allies();if(!N.length)return[0,'Aucun allié dans la zone.'];const p=posC(k),A=mAllies();let motif='Aucun allié à portée.',best=null;
  for(const n of N){const l=[];let tot=0;const mi=A.filter(u=>u.nat===n);if(k.k==='sub'){const b=mi.filter(u=>u.air&&D(u,p)<260&&Object.keys(u.air).some(t=>AVIONS[t].son&&u.air[t].pret>0)).sort((a,b)=>D(a,p)-D(b,p))[0];if(b&&mauvais()){motif='Mer trop forte pour les hélicoptères alliés.';continue}if(b){if(cr[n]<1){motif=NATIONS[n]+' : pas maintenant, moyens déjà engagés.';continue}best={n,sub:b,sc:300-D(b,p)}}continue}
