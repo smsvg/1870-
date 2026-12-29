@@ -12,11 +12,14 @@ toucher(){ # touche ce qui commence par ce texte, en faisant défiler si besoin
     adb shell input swipe 540 1700 540 900 300; sleep 1
   done; echo "introuvable : $1" >> $S/etapes.txt; }
 adb shell settings put secure immersive_mode_confirmations confirmed
-adb logcat -c
+adb logcat -G 16M; adb logcat -c
 if [ -f apk/trident-du-levant.apk ]; then
   adb install -r apk/trident-du-levant.apk > $S/installation.txt 2>&1
   adb shell am start -W -n $P/.MainActivity; sleep 20; vue 1-final
-  toucher "Verrou de Sicile"; sleep 12; vue 1b-mission; adb logcat -b all -c; adb shell input keyevent 4; sleep 2; vue 1c-retour; adb logcat -b all -d | grep -iE 'back|wm_|TridentRetour|finish' | tail -60 > $S/retour.txt; adb shell dumpsys package $P | grep -i -A3 back >> $S/retour.txt
+  toucher "Verrou de Sicile"; sleep 12; vue 1b-mission; adb shell pidof $P > $S/vie.txt; adb shell input keyevent 4; sleep 2; vue 1c-retour; adb shell pidof $P >> $S/vie.txt
+  sleep 20; vue 1d-plus-tard; adb shell pidof $P >> $S/vie.txt
+  adb logcat -b crash -d > $S/plantage.txt; adb logcat -b events -d | grep -E "$P|am_kill|am_crash|low_memory" | tail -60 > $S/evenements.txt
+  adb logcat -d | grep -E "TridentRetour|lowmemorykiller|chromium|cr_|libc |DEBUG|Zygote" | tail -80 > $S/moteur.txt
   adb uninstall $P
 fi
 adb install -r /tmp/ancien.apk >> $S/installation.txt 2>&1
