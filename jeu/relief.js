@@ -7,20 +7,21 @@
   const can = document.createElement('canvas'), opt = { alpha: false, antialias: true, powerPreference: 'high-performance' }, CLE = 'g1870-relief';
   let choix = null; try { choix = localStorage.getItem(CLE); } catch (_) { } // '1' : relief demandé, '0' : refusé
   const gl = can.getContext('webgl2', { ...opt, failIfMajorPerformanceCaveat: true }) || (choix === '1' ? can.getContext('webgl2', opt) : null); // sans carte graphique, la vue de dessus est bien plus fluide
-  const S = Math.sin(Math.acos(.66)); let F = gl && choix !== '0' ? .66 : 1, K = 0, cam = null, vw = 1, vh = 1, h0 = 0, lost = false, amp = 0, casse = false;
+  let S = Math.sin(Math.acos(.66)), Fz = .66, loin = 0; let F = gl && choix !== '0' ? .66 : 1, K = 0, cam = null, vw = 1, vh = 1, h0 = 0, lost = false, amp = 0, casse = false;
   // hauteur du sol, en mètres exagérés, lissée entre les points de la grille
   function haut(x, y) {
     if (F === 1) return 0; const a = clamp(x / Q, 0, NX - .001), b = clamp(y / Q, 0, NY - .001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * (NX + 1) + i;
     return (HZ[k] * (1 - u) + HZ[k + 1] * u) * (1 - v) + (HZ[k + NX + 1] * (1 - u) + HZ[k + NX + 2] * u) * v;
   }
   // point du terrain vers l'écran : [x, y, échelle]
-  function pr(x, y, up) { const z = cam.z, q = (y - cam.y) * z * F, w = Math.max(.12, 1 - K * q); return [vw / 2 + (x - cam.x) * z / w, vh / 2 + (q - (haut(x, y) - h0 + (up || 0)) * z * S) / w, 1 / w]; }
+  function pr(x, y, up) { const z = cam.z, q = (y - cam.y) * z * Fz, w = Math.max(.12, 1 - K * q); return [vw / 2 + (x - cam.x) * z / w, vh / 2 + (q - (haut(x, y) - h0 + (up || 0)) * z * S) / w, 1 / w]; }
   // écran vers le terrain ; la hauteur du sol est trouvée par approches successives
   function inv(px, py) {
-    const z = cam.z, t = py - vh / 2; let x = cam.x, y = cam.y; for (let n = 0; n < 7; n++) { const L = F === 1 ? 0 : (haut(x, y) - h0) * z * S, q = (t + L) / Math.max(.2, 1 + K * t), w = 1 - K * q, X = cam.x + (px - vw / 2) * w / z, Y = cam.y + q / (z * F); x = n ? (x + X) / 2 : X; y = n ? (y + Y) / 2 : Y; }
+    const z = cam.z, t = py - vh / 2; let x = cam.x, y = cam.y; for (let n = 0; n < 7; n++) { const L = F === 1 ? 0 : (haut(x, y) - h0) * z * S, q = (t + L) / Math.max(.2, 1 + K * t), w = 1 - K * q, X = cam.x + (px - vw / 2) * w / z, Y = cam.y + q / (z * Fz); x = n ? (x + X) / 2 : X; y = n ? (y + Y) / 2 : Y; }
     return [x, y];
   }
-  function set(c, w, h) { cam = c; vw = w; vh = h; K = F === 1 ? 0 : .6 / h; h0 = haut(c.x, c.y); }
+  // plus on s'éloigne, plus on regarde d'en haut : tout le champ de bataille se lit comme une carte
+  function set(c, w, h) { cam = c; vw = w; vh = h; const t = clamp((c.z - .042) / .06, 0, 1), p = t * t * (3 - 2 * t); loin = 1 - p; Fz = F === 1 ? 1 : .95 - .29 * p; S = Math.sin(Math.acos(Fz)); K = F === 1 ? 0 : (.08 + .52 * p) / h; h0 = haut(c.x, c.y); }
 
   // ---------- WebGL ----------
   let P, U, buf, blocs, tb = null;
@@ -28,7 +29,7 @@
   in vec2 p; in float h; in vec2 n; uniform vec4 cam; uniform vec4 v; uniform vec4 t; uniform float S; uniform vec4 mir; out vec2 uv; out vec2 g; out vec2 m; out float w0;
   void main(){ vec2 P=p*mir.xy+mir.zw; float q=(P.y-cam.y)*cam.z*v.z; float w=1.-v.w*q; float L=(h-cam.w)*cam.z*S; gl_Position=vec4((P.x-cam.x)*cam.z/(v.x*.5),-(q-L)/(v.y*.5),w-.2,w); uv=(p-t.xy)/t.zw; g=n*mir.xy; m=P; w0=w; }`;
   const FS = `#version 300 es
-  precision highp float; in vec2 uv; in vec2 g; in vec2 m; in float w0; uniform sampler2D T; uniform sampler2D N; uniform vec3 fog; uniform vec4 sun; uniform vec4 o; uniform vec2 dim; out vec4 c;
+  precision highp float; in vec2 uv; in vec2 g; in vec2 m; in float w0; uniform sampler2D T; uniform sampler2D N; uniform vec3 fog; uniform float hf; uniform vec4 sun; uniform vec4 o; uniform vec2 dim; out vec4 c;
   float b(vec2 p){ return texture(N,p/64.).r; }
   void main(){
     vec3 k=texture(T,uv).rgb; float l=-dot(g,sun.xy)*sun.z; l=l/(1.+abs(l)*1.1); k*=1.+l*.62; k+=vec3(.06,.045,.01)*max(l,0.);
@@ -36,13 +37,13 @@
     float gr=b(m/7.)*.5+b(m/2.6)*.5; k*=1.+(gr-.5)*o.z;
     float y=dot(k,vec3(.3,.59,.11)); k=mix(vec3(y),k,1.1); k=mix(k,k*k*(3.-2.*k),.28);
     float eau=smoothstep(.02,.1,k.b-k.r)*step(k.r*1.02,k.g+.02)*o.w; vec2 v=m/9.+vec2(o.x*.5,o.x*.3); float on=b(v)*b(v.yx*1.7-o.x*.4); k=mix(k,k*(.78+on*.55)+vec3(.85,.9,.9)*smoothstep(.42,.62,on)*.35,eau*step(.5,o.w*2.)*(1.-smoothstep(.55,.75,k.r)));
-    vec2 e=max(max(-m,m-dim),vec2(0.)); float hors=length(e)+80.*(b(m/160.)-.5); k*=1.-.3*smoothstep(-20.,90.,hors); float loin=max(smoothstep(1.03,1.5,w0)*o.w,smoothstep(100.,3400.,hors));
-    c=vec4(mix(k,fog,loin),1.);
+    vec2 e=max(max(-m,m-dim),vec2(0.)); float hors=length(e)+80.*(b(m/160.)-.5); k*=1.-.3*smoothstep(-20.,90.,hors); float loin=max(smoothstep(1.03,1.5,w0)*o.w,smoothstep(60.,mix(3400.,1100.,hf),hors));
+    c=vec4(mix(k,mix(fog,vec3(.125,.11,.09),hf*step(20.,hors)),loin),1.);
   }`;
   function init() {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); ['p', 'h', 'n'].forEach((a, i) => gl.bindAttribLocation(P, i, a)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P);
-    U = {}; for (const n of ['cam', 'v', 't', 'S', 'fog', 'sun', 'o', 'dim', 'mir', 'N']) U[n] = gl.getUniformLocation(P, n); buf = gl.createBuffer(); tb = null;
+    U = {}; for (const n of ['cam', 'v', 't', 'S', 'fog', 'sun', 'o', 'dim', 'mir', 'N', 'hf']) U[n] = gl.getUniformLocation(P, n); buf = gl.createBuffer(); tb = null;
     // bruit doux, sans couture, pour le grain du sol et l'ombre des nuages
     const N = 64, R = new Float32Array(N * N).map(() => Math.random()), D = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) D[k] = R[k] * 255; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.uniform1i(U.N, 1); gl.activeTexture(gl.TEXTURE0);
     // triangles rangés par carrés de 500 m : chaque carreau de texture ne dessine que les siens
@@ -66,8 +67,8 @@
     // définition adaptée au téléphone : si l'image rame, le sol est calculé plus petit
     const n0 = performance.now(), dt = n0 - tac; tac = n0; if (dt < 400) { lent = lent * .95 + dt * .05; if (++vus > 50 && lent > 36 && cran < 3) { cran++; vus = 0; lent = 20; } else if (vus > 80 && lent > 90 && choix !== '1') VUE.trop = true; }
     const r = Math.min(dpr, [2, 1.5, 1.1, .8][cran]), W = Math.round(vw * r), H = Math.round(vh * r); if (can.width !== W || can.height !== H) { can.width = W; can.height = H; } gl.viewport(0, 0, W, H);
-    const f = FOG[A.season] || FOG.ete, now = performance.now(); gl.clearColor(f[0], f[1], f[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform4f(U.cam, cam.x, cam.y, cam.z, h0); gl.uniform4f(U.v, vw, vh, F, K); gl.uniform1f(U.S, S); gl.uniform3f(U.fog, ...f); gl.uniform4f(U.sun, -.72, -.62, A.rase, 0); gl.uniform4f(U.o, A.calm ? 0 : now / 1000, A.nuages, clamp((cam.z - .12) * 1.6, 0, .32), A.loin); gl.uniform2f(U.dim, M.W, M.H);
+    const f = FOG[A.season] || FOG.ete, now = performance.now(); const cf = [.125, .11, .09].map((v, i) => f[i] + (v - f[i]) * loin); gl.clearColor(cf[0], cf[1], cf[2], 1); gl.uniform1f(U.hf, loin); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform4f(U.cam, cam.x, cam.y, cam.z, h0); gl.uniform4f(U.v, vw, vh, Fz, K); gl.uniform1f(U.S, S); gl.uniform3f(U.fog, ...f); gl.uniform4f(U.sun, -.72, -.62, A.rase, 0); gl.uniform4f(U.o, A.calm ? 0 : now / 1000, A.nuages, clamp((cam.z - .12) * 1.6, 0, .32), A.loin); gl.uniform2f(U.dim, M.W, M.H);
     if (!tb || tb.b !== base) { if (tb) gl.deleteTexture(tb.t); tb = { b: base, t: tex(base), d: 0 }; base.sale = 0; } else if (base.sale && now - tb.d > (L ? 6000 : 1500)) { tex(base, tb.t); tb.d = now; base.sale = 0; }
     gl.uniform4f(U.mir, 1, 1, 0, 0); const done = new Set(); let up = 0; if (L) for (const t of L) {
       if (!t.g) t.g = tex(t.c, null, 1); else if (t.c.sale && up < 2) { tex(t.c, t.g, 1); up++; } else gl.bindTexture(gl.TEXTURE_2D, t.g); if (up || !t.c.sale) t.c.sale = 0;
@@ -84,5 +85,5 @@
     can.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); can.addEventListener('webglcontextrestored', () => { init(); mesh(); lost = false; VUE.gen++; });
   }
   function regler(on, auto) { F = on && gl && !casse ? .66 : 1; VUE.trop = false; if (auto) return; choix = on ? '1' : '0'; try { localStorage.setItem(CLE, on ? '1' : '0'); } catch (_) { } }
-  window.VUE = { regler, dispo: !!gl && !casse, pr, inv, set, haut, build, draw, gen: 0, get F() { return F; }, get on() { return F !== 1 && !lost; }, get amp() { return amp; }, free(t) { if (t.g && gl) gl.deleteTexture(t.g); } };
+  window.VUE = { regler, dispo: !!gl && !casse, pr, inv, set, haut, build, draw, gen: 0, get F() { return F; }, get f() { return F === 1 ? 1 : Fz; }, get K() { return K; }, get on() { return F !== 1 && !lost; }, get amp() { return amp; }, free(t) { if (t.g && gl) gl.deleteTexture(t.g); } };
 })();

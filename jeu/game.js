@@ -11,29 +11,37 @@
 
   // ---------- Caméra ----------
   const vue = () => VUE.set(cam, vw, vh), pr = VUE.pr, sx = (x, y) => pr(x, y)[0], sy = (x, y) => pr(x, y)[1], inv = VUE.inv;
+  const zmin = () => Math.max(.026, Math.min(vw / (M.W + 300), (vh - 190) / (M.H * (VUE.F === 1 ? 1 : .95)))); // tout le champ de bataille tient à l'écran
   function fix() {
-    const F = VUE.F; cam.z = Math.max(Math.min(.09, F === 1 ? Math.max(vw / M.W, vh / (M.H + 2600)) : Math.max(vw / M.W, .068)), Math.min(.55, cam.z));
-    const hw = vw / 2 / cam.z, Y = t => t / (1 + (F === 1 ? 0 : .6 / vh) * t) / cam.z / F, a = -Y(90 - vh / 2), b = M.H - Y(vh / 2 - 150);
+    cam.z = Math.max(zmin(), Math.min(.55, cam.z)); vue(); const F = VUE.f;
+    const hw = vw / 2 / cam.z, Y = t => t / (1 + VUE.K * t) / cam.z / F, a = -Y(90 - vh / 2), b = M.H - Y(vh / 2 - 150);
     cam.x = hw * 2 >= M.W ? M.W / 2 : Math.max(hw, Math.min(M.W - hw, cam.x)); cam.y = a > b ? (a + b) / 2 : Math.max(a, Math.min(b, cam.y)); vue();
   }
   function size() { dpr = Math.min(2.5, devicePixelRatio || 1); vw = innerWidth; vh = innerHeight; cvs.width = vw * dpr; cvs.height = vh * dpr; fix(); }
   addEventListener('resize', size);
   function zoom(f, px, py) { const a = inv(px, py); cam.z *= f; fix(); const b = inv(px, py); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; fix(); }
+  let avant = null; // vue d'ensemble, puis retour où l'on était
+  $('tout').onclick = () => { if (cam.z > zmin() * 1.2) { avant = { x: cam.x, y: cam.y, z: cam.z }; cam.z = 0; } else if (avant) { Object.assign(cam, avant); avant = null; } else { cam.z = .15; const u = chosen()[0] || G.units.find(mine); if (u) { cam.x = u.x; cam.y = u.y; } } fix(); };
   $('zin').onclick = () => zoom(1.4, vw / 2, vh / 2); $('zout').onclick = () => zoom(1 / 1.4, vw / 2, vh / 2);
 
   // ---------- Sélection et ordres ----------
   const U = id => G.units[id], mine = u => u.side === G.player && M.act(u);
   const chosen = () => [...sel].map(U).filter(mine);
+  const brig = u => u.type === 'gen' || u.sk != null ? [u] : M.soeurs(G, u).filter(q => M.act(q) && (mine(u) ? q.st !== 'rout' || u.st === 'rout' : q.vis)); // les bataillons d'une même brigade
+  const ids = l => l.map(u => u.id), entiere = l => l.length > 1 && l[0].type !== 'gen' && l.every(u => u.side === l[0].side && u.name === l[0].name && u.sk == null);
+  // chacun prend pour cible le bataillon ennemi le plus proche dans la brigade visée
+  const cible = (u, e) => { let b = e, m = M.dist(u, e); for (const q of brig(e)) { const d = M.dist(u, q); if (d < m && q.st !== 'rout') { m = d; b = q; } } return b; };
+  function assaut(e) { let n = 0, lk = 0; for (const u of chosen()) if (u.type !== 'gen') { if (M.locked(G, u)) lk++; else if (M.issue(G, u, { k: 'attack', id: cible(u, e).id })) n++; } if (lk) say(sc.chef + ' retient ce corps. Le bouton doré permet de l\u2019engager.'); if (n) blip(); mode = ''; draw1(); }
   // Unités sous le doigt, de la plus probable à la moins probable : on peut toucher la troupe, son écusson ou son étiquette.
-  let boites = {};
+  let boites = {}, ecus = {};
   function hits(px, py, tol) {
     const l = [], grand = cam.z > .1;
     for (const u of G.units) {
       if (!M.act(u) || !(u.vis || u.side === G.player)) continue;
-      const p = pr(u.x, u.y), k = cam.z * p[2], dx = px - p[0], dy = py - p[1] + 6, F = VUE.F, ex = -Math.sin(u.dir), ey = Math.cos(u.dir) * F, el = Math.hypot(ex, ey) || 1, w = u.type === 'gen' ? 8 : M.width(u) * k / 2 * el; // la ligne vue en perspective
+      const p = pr(u.x, u.y), k = cam.z * p[2], dx = px - p[0], dy = py - p[1] + 6, F = VUE.f, ex = -Math.sin(u.dir), ey = Math.cos(u.dir) * F, el = Math.hypot(ex, ey) || 1, w = u.type === 'gen' ? 8 : M.width(u) * k / 2 * el; // la ligne vue en perspective
       const a = Math.max(0, Math.abs(dx * ey - dy * ex) / el - 10), t = Math.max(0, Math.abs(dx * ex + dy * ey) / el - w), corps = Math.hypot(a, t);
-      const h = u.type === 'gen' ? 34 : grand ? 47 : 28, ec = Math.hypot(Math.max(0, Math.abs(px - p[0] - (u.type === 'gen' ? 8 : 0)) - 10), Math.max(0, Math.abs(py - p[1] + h) - 13)), b = boites[u.id], et = b && px > b[0] && px < b[2] && py > b[1] - 3 && py < b[3] + 3 ? 0 : 1e9;
-      const d = Math.min(ec, et, corps); if (d <= tol) l.push([d * 3 + Math.min(Math.hypot(px - p[0], py - p[1] + h), Math.hypot(dx, dy) + 4) * .2 + (ec && et ? 3 : 0), u]);
+      const h = u.type === 'gen' ? 34 : grand ? 47 : 28, E = u.type === 'gen' ? [p[0] + 8, p[1] - h] : ecus[u.id], ec = E ? Math.hypot(Math.max(0, Math.abs(px - E[0]) - 10), Math.max(0, Math.abs(py - E[1]) - 13)) : 1e9, b = boites[u.id], et = b && px > b[0] && px < b[2] && py > b[1] - 3 && py < b[3] + 3 ? 0 : 1e9;
+      const d = Math.min(ec, et, corps); if (d <= tol) l.push([d * 3 + Math.min(E ? Math.hypot(px - E[0], py - E[1]) : 1e9, Math.hypot(dx, dy) + 4) * .2 + (ec && et ? 3 : 0), u]);
     }
     return l.sort((a, b) => a[0] - b[0]).map(q => q[1]);
   }
@@ -44,7 +52,7 @@
   const chargers = () => chosen().filter(u => u.type === 'inf' || u.type === 'cav');
   function charge(id) {
     const us = chargers(), why = us.map(u => M.noCharge(G, u)); let n = 0;
-    us.forEach((u, i) => { const e = why[i] ? null : id != null ? U(id) : M.prey(G, u); if (e && M.issue(G, u, { k: 'charge', id: e.id })) { n++; fx.push({ k: 'ring', x: e.x, y: e.y, t: 0, max: .7, c: '#ff7a2e' }); } });
+    us.forEach((u, i) => { const e = why[i] ? null : id != null ? cible(u, U(id)) : M.prey(G, u); if (e && M.issue(G, u, { k: 'charge', id: e.id })) { n++; fx.push({ k: 'ring', x: e.x, y: e.y, t: 0, max: .7, c: '#ff7a2e' }); } });
     if (n) { mode = ''; clairon(); } else say(NON[why.find(Boolean)] || 'Aucun ennemi à portée de charge. Touche une cible plus lointaine ou rapproche-toi.'); panelKey = ''; draw1();
   }
   function chargeKey() { if (!chargers().length) return; if (mode === 'charge') charge(); else { const w = chargers().map(u => M.noCharge(G, u)); if (w.every(Boolean)) say(NON[w[0]]); else mode = 'charge'; } panelKey = ''; }
@@ -70,7 +78,7 @@
     if (us.length === 1 && os[0]) { const e = os[0].path[os[0].path.length - 1]; x = e[0]; y = e[1]; a = os[0].face; dest = true; }
     else if (us.length > 1 && but && os.every(Boolean) && us.every(u => but.ids.includes(u.id))) { x = but.x; y = but.y; a = but.a; dest = true; }
     else { x = us.reduce((s, u) => s + u.x, 0) / us.length; y = us.reduce((s, u) => s + u.y, 0) / us.length; const w = u => u.piv && u.want != null ? u.want : u.dir; a = Math.atan2(us.reduce((s, u) => s + Math.sin(w(u)), 0), us.reduce((s, u) => s + Math.cos(w(u)), 0)); }
-    if (drag && drag.rot) a = drag.a; const p = pr(x, y), c = Math.cos(a), s = Math.sin(a) * VUE.F, l = Math.hypot(c, s) || 1, R = s < -.35 ? 92 : 74;
+    if (drag && drag.rot) a = drag.a; const p = pr(x, y), c = Math.cos(a), s = Math.sin(a) * VUE.f, l = Math.hypot(c, s) || 1, R = s < -.35 ? 92 : 74;
     const haut = $('hud').getBoundingClientRect().bottom + 22, bas = $('panel').getBoundingClientRect().top - 22, vu = p[0] > 0 && p[0] < vw && p[1] > haut - 22 && p[1] < bas + 22, h = [p[0] + c / l * R, p[1] + s / l * R];
     if (vu) { h[0] = Math.max(22, Math.min(vw - 22, h[0])); h[1] = Math.max(haut, Math.min(bas, h[1])); } // toujours à portée de doigt, même en paysage
     return { us, x, y, a, dest, p, h };
@@ -90,18 +98,19 @@
     g.fillStyle = 'rgba(20,12,4,.4)'; g.beginPath(); g.arc(x + 1, y + 3, r + 1, 0, 7); g.fill(); g.fillStyle = tourne ? '#ffe08a' : '#e2b448'; g.strokeStyle = '#2b1c0b'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
     g.save(); g.translate(x, y); g.rotate(Math.atan2(y - q.p[1], x - q.p[0])); g.fillStyle = '#2b1c0b'; g.beginPath(); g.moveTo(9, 0); g.lineTo(0, -8); g.lineTo(0, -3); g.lineTo(-8, -3); g.lineTo(-8, 3); g.lineTo(0, 3); g.lineTo(0, 8); g.closePath(); g.fill(); g.restore();
   }
-  function pick(ids, add) { if (!add) sel.clear(); for (const i of ids) sel.has(i) && add && ids.length === 1 ? sel.delete(i) : sel.add(i); mode = ''; panelKey = ''; if (sel.size && tip === 1) nextTip(); }
+  function pick(ids, add) { if (!add) sel.clear(); const ote = add && ids.every(i => sel.has(i)); for (const i of ids) ote ? sel.delete(i) : sel.add(i); mode = ''; panelKey = ''; if (sel.size && tip === 1) nextTip(); }
   let pile = null; // dernier appui et troupes déjà proposées à cet endroit
   function tap(px, py, shift) {
     const l = hits(px, py, 20); let u = l[0] || null;
     if (mode === 'charge') { u = l.find(e => !mine(e) && e.type !== 'gen'); if (u) charge(u.id); else { mode = ''; say('Charge annulée.'); } return; }
     if (mode === 'face') { const q = poignee(), t = inv(px, py); if (q) tourner(q, Math.atan2(t[1] - q.y, t[0] - q.x)); mode = ''; return; }
     // troupes superposées : toucher encore au même endroit passe à la suivante
-    const m = l.filter(mine), now = performance.now(), encore = pile && now - pile.t < 5000 && Math.hypot(px - pile.x, py - pile.y) < 18 && sel.size === 1 && sel.has(pile.id);
-    if (u && mine(u) && mode !== 'multi' && !shift) { if (encore && m.length > 1) { const o = pile.vus.length >= m.length ? [pile.id] : pile.vus; u = m.find(q => !o.includes(q.id)) || u; pile = { ...pile, t: now, id: u.id, vus: [...o, u.id] }; } else pile = { x: px, y: py, t: now, id: u.id, vus: [u.id] }; } else pile = null;
-    if (u && mine(u)) { const add = shift || mode === 'multi'; pick([u.id], add); if (add) mode = 'multi'; else if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } return; }
+    const m = l.filter(mine), now = performance.now(), encore = pile && now - pile.t < 5000 && Math.hypot(px - pile.x, py - pile.y) < 18 && sel.has(pile.id);
+    if (u && mine(u) && mode !== 'multi' && !shift) { const nb = new Set(m.map(q => q.type + q.name)).size;
+      if (encore && sel.size === 1 && nb > 1) { const o = pile.vus.length >= nb ? [pile.vus[pile.vus.length - 1]] : pile.vus; u = m.find(q => !o.includes(q.type + q.name)) || u; pile = { ...pile, t: now, id: u.id, vus: [...o, u.type + u.name] }; } else { const suite = encore && pile.vus; pile = { x: px, y: py, t: now, id: u.id, vus: suite || [u.type + u.name] }; } } else pile = null;
+    if (u && mine(u)) { const add = shift || mode === 'multi'; const B = brig(u), tous = B.length > 1 && sel.size === B.length && B.every(q => sel.has(q.id)); pick(!add && tous ? [u.id] : ids(B), add); if (add) mode = 'multi'; else if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } return; }
     if (mode === 'multi') { mode = ''; }
-    if (u && u.type !== 'gen') { if (chosen().some(q => q.type !== 'gen')) { give({ k: 'attack', id: u.id }); fx.push({ k: 'ring', x: u.x, y: u.y, t: 0, max: .5, c: '#d5343c' }); } else { sel.clear(); sel.add(u.id); panelKey = ''; } return; }
+    if (u && u.type !== 'gen') { if (chosen().some(q => q.type !== 'gen')) { assaut(u); fx.push({ k: 'ring', x: u.x, y: u.y, t: 0, max: .5, c: '#d5343c' }); } else { pick(ids(brig(u))); } return; }
     if (chosen().length) { const q = inv(px, py); route([[Math.max(60, Math.min(M.W - 60, q[0])), Math.max(60, Math.min(M.H - 60, q[1]))]]); } else sel.clear();
   }
 
@@ -123,17 +132,17 @@
     if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
     if (P.size === 2) {
       const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-      if (pinch) zoom(d / pinch, mx, my); if (P.mx != null) { cam.x -= (mx - P.mx) / cam.z; cam.y -= (my - P.my) / cam.z / VUE.F; fix(); }
+      if (pinch) zoom(d / pinch, mx, my); if (P.mx != null) { cam.x -= (mx - P.mx) / cam.z; cam.y -= (my - P.my) / cam.z / VUE.f; fix(); }
       pinch = d; P.mx = mx; P.my = my; return;
     }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) > 9) { drag.moved = true; clearTimeout(long); if (drag.u && !sel.has(drag.u.id)) pick([drag.u.id]); }
+    if (!drag.moved && Math.hypot(dx, dy) > 9) { drag.moved = true; clearTimeout(long); if (drag.u && !sel.has(drag.u.id)) pick(ids(brig(drag.u))); }
     if (!drag.moved) return;
     if (drag.rot) { const q = inv(e.clientX, e.clientY); if (Math.hypot(e.clientX - drag.rot.p[0], e.clientY - drag.rot.p[1]) > 14) drag.a = Math.atan2(q[1] - drag.rot.y, q[0] - drag.rot.x); return; }
     if (drag.cad) { drag.cad = [e.clientX, e.clientY]; return; }
     if (drag.u) { const q = inv(e.clientX, e.clientY), p = [Math.max(60, Math.min(M.W - 60, q[0])), Math.max(60, Math.min(M.H - 60, q[1]))], l = drag.path[drag.path.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 90) drag.path.push(p); }
-    else { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z / VUE.F; fix(); }
+    else { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z / VUE.f; fix(); }
   });
   const up = e => {
     if (!P.delete(e.pointerId)) return; clearTimeout(long); P.mx = null; pinch = 0;
@@ -142,25 +151,25 @@
       if (d.rot && d.moved) { tourner(d.rot, d.a); return; } if (d.rot && mode !== 'face' && !hits(d.x, d.y, 9).some(u => !sel.has(u.id))) return; // un simple appui sur la poignée touche la troupe cachée dessous
       if (d.cad && d.moved) { encadrer(d); return; }
       if (!d.moved) tap(d.x, d.y, d.shift);
-      else if (d.u && d.path.length) { const t = hitUnit(e.clientX, e.clientY); if (t && !mine(t)) give({ k: 'attack', id: t.id }); else route(d.path); }
+      else if (d.u && d.path.length) { const t = hitUnit(e.clientX, e.clientY); if (t && !mine(t)) assaut(t); else route(d.path); }
     }
   };
   // Cadre : un doigt trace un rectangle, tout ce qui s'y trouve est choisi
   let cadre = false; const montreCadre = () => { $('cadre').classList.toggle('on', cadre); $('feed').classList.toggle('libre', cadre); }; // les messages ne gênent pas le tracé
   $('cadre').onclick = () => { cadre = !cadre; mode = ''; montreCadre(); if (cadre) say('Trace un cadre autour des troupes à prendre.'); };
   function encadrer(d) {
-    const [x0, x1] = [d.x, d.cad[0]].sort((a, b) => a - b), [y0, y1] = [d.y, d.cad[1]].sort((a, b) => a - b), ids = G.units.filter(u => mine(u) && u.type !== 'gen' && u.st !== 'rout').filter(u => { const p = pr(u.x, u.y); return p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] - (cam.z > .1 ? 47 : 28) < y1; }).map(u => u.id);
-    cadre = false; montreCadre(); if (ids.length) { pick(ids); blip(); } else say('Aucune de tes troupes dans le cadre.'); draw1();
+    const [x0, x1] = [d.x, d.cad[0]].sort((a, b) => a - b), [y0, y1] = [d.y, d.cad[1]].sort((a, b) => a - b), pris = G.units.filter(u => mine(u) && u.type !== 'gen' && u.st !== 'rout').filter(u => { const p = pr(u.x, u.y); return p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] - (cam.z > .1 ? 47 : 28) < y1; }).map(u => u.id);
+    cadre = false; montreCadre(); if (pris.length) { pick(pris); blip(); } else say('Aucune de tes troupes dans le cadre.'); draw1();
   }
   cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
   cvs.addEventListener('contextmenu', e => e.preventDefault());
   cvs.addEventListener('wheel', e => { e.preventDefault(); if (G) zoom(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false });
   addEventListener('keydown', e => { if (!G || /menu|camp/.test(document.body.className)) return; if (e.key === ' ') { e.preventDefault(); $('pause').click(); } if (e.key === 'Escape') { sel.clear(); mode = ''; cadre = false; montreCadre(); $('sheet').hidden = true; } if (e.key === 'h') give({ k: 'halt' }); if (e.key === 'c') chargeKey(); });
 
-  function corps(c) { const ids = G.units.filter(u => mine(u) && u.corps === c && u.st !== 'rout').map(u => u.id); pick(ids); if (ids.length) { cam.x = ids.reduce((a, i) => a + U(i).x, 0) / ids.length; cam.y = ids.reduce((a, i) => a + U(i).y, 0) / ids.length; fix(); } }
+  function corps(c) { const l = G.units.filter(u => mine(u) && u.corps === c && u.st !== 'rout'); pick(ids(l)); if (l.length) { cam.x = l.reduce((a, u) => a + u.x, 0) / l.length; cam.y = l.reduce((a, u) => a + u.y, 0) / l.length; fix(); } }
 
   // ---------- Panneau du bas ----------
-  const est = u => { const n = u.near < 900 ? .1 : .7, k = ((u.id * 37) % 17) / 17 - .5; return Math.max(200, Math.round(u.men * (1 + k * n) / 500) * 500); };
+  const est = u => { const n = u.near < 900 ? .1 : .7, k = ((u.id * 37) % 17) / 17 - .5; const p = u.bt ? 100 : 500; return Math.max(p, Math.round(u.men * (1 + k * n) / p) * p); };
   function doing(u) {
     if (u.type === 'gen') return u.moving ? 'En route' : 'Près de lui, ordres immédiats et moral soutenu';
     if (M.locked(G, u)) return 'Retenu par ' + sc.chef + ' jusqu\u2019à ' + hm(G.lock[u.corps]);
@@ -180,22 +189,22 @@
       h = '<div class="btns corps">' + cs.map(([c, n, at, l]) => `<button data-corps="${c}" ${n ? '' : 'disabled'}>${sc.id === 'mars' && c === 'Cav' ? 'Cavalerie' : M.CORPS[G.player][c].name.replace(' impériale', '').replace(' prussienne', '').replace('Division ', 'Div. ').replace(' bavarois', ' bav.').replace(' de Paris', '').replace(' saxon', ' sax.').replace('Détachement de ', '').replace('wurtembergeoise', 'wurt.').replace(' de réserve', '').replace('Cavalerie allemande', 'Cavalerie')}<small>${l ? 'retenu ' + hm(l) : n ? n + (n > 1 ? ' unités' : ' unité') : at < 1e9 ? 'vers ' + hm(at) : 'perdu'}</small></button>`).join('') +
         (!sc.dec[G.player].length ? '' : G.player === 'F' ? `<button class="go" data-do="dec" ${G.power ? '' : 'disabled'}>Insister<small>${G.power} fois</small></button>` : `<button class="go" data-do="dec" ${sc.dec.P.some(d => M.open(G, d)) ? '' : 'disabled'}>Au canon !<small>hâter les renforts</small></button>`) + '</div>';
     } else {
-      const own = mine(us[0]), one = us.length === 1, u = us[0], C = M.CORPS[u.side][u.corps];
+      const own = mine(us[0]), one = us.length === 1, bri = entiere(us), u = (bri && us.find(q => q.st === 'melee' || q.tgt >= 0 || q.moving)) || us[0], C = M.CORPS[u.side][u.corps];
       const men = us.reduce((a, q) => a + q.men, 0), mx = us.reduce((a, q) => a + q.max, 0), mo = us.reduce((a, q) => a + q.morale, 0) / us.length;
       const allC = us.every(q => q.corps === u.corps);
-      const title = one ? (u.type === 'gen' ? 'Général ' : u.sk != null ? 'Tirailleurs, ' : (u.type === 'inf' || u.type === 'cav') && /^[A-ZÉ]/.test(u.name) && M.label(u).startsWith('la brigade') ? 'Brigade ' : '') + u.name : allC ? C.name + ', ' + us.length + ' unités' : us.length + ' unités';
-      const sub = one ? NOM[u.type] + (C.name === NOM[u.type] ? '' : ', ' + C.name) + (own ? '. ' + doing(u) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') : ' (' + C.chief + ')') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Fais glisser depuis une unité ou touche la carte pour les déplacer en ligne';
+      const noms = { inf: 'bataillons', cav: 'régiments', art: 'groupes', mit: 'groupes' }, title = one || bri ? (u.type === 'gen' ? 'Général ' : u.sk != null ? 'Tirailleurs, ' : (u.type === 'inf' || u.type === 'cav') && /^[A-ZÉ]/.test(u.name) && M.label(u).startsWith('la brigade') ? 'Brigade ' : '') + u.name + (one && u.bt ? ', ' + u.bt : '') : allC ? C.name + ', ' + us.length + ' unités' : us.length + ' unités';
+      const sub = one || bri ? NOM[u.type] + (bri ? ', ' + us.length + ' ' + (u.type === 'inf' && !/taillon/.test(u.bt) ? 'régiments' : noms[u.type]) : '') + (C.name === NOM[u.type] ? '' : ', ' + C.name) + (own ? '. ' + doing(u) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') : ' (' + C.chief + ')') + (bri && own ? '. Touche encore pour un seul' : '') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Fais glisser depuis une unité ou touche la carte pour les déplacer en ligne';
       const val = q => q.type === 'art' || q.type === 'mit' ? Math.round(q.men / 25) + ' pièces' : nf(q.men) + ' h.';
       const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), abr = M.work(u.x, u.y) === 2 ? 'mur crénelé' : M.work(u.x, u.y) ? 'tranchée' : cov === 2 ? 'village' : cov === 1 ? 'bois' : u.still > 20 && u.type === 'inf' ? 'retranché' : 'à découvert', flk = u.flk > G.t - 6;
-      k = us.map(q => q.id).join() + mode + (one ? u.run + '' + (own && u.type === 'inf' && u.men > 1500) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(est(u)) + ' h.');
+      k = us.map(q => q.id).join() + mode + (one || bri ? u.run + '' + (own && us.some(M.canSk)) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(us.reduce((a, q) => a + est(q), 0)) + ' h.');
       const qs = own ? us.filter(q => q.type === 'inf' || q.type === 'cav') : [], can = qs.filter(q => !M.noCharge(G, q)), pr = can.map(q => [q, M.prey(G, q)]).filter(q => q[1]).map(([q, e]) => [e, Math.round(M.gap(q, e) / 50) * 50]).sort((a, b) => a[1] - b[1])[0];
       const cs = !can.length ? (qs.some(q => q.st === 'melee') ? 'au contact' : qs.some(q => q.wind < 40) ? 'essoufflés' : 'impossible') : mode === 'charge' ? (pr ? 'foncer !' : 'choisis') : pr ? 'à ' + Math.max(50, pr[1]) + ' m' : 'trop loin'; k += can.length + (mode === 'charge' && !!pr);
       const T = mode === 'charge' ? (pr ? 'Touche une cible, ou encore « Charge ! » pour foncer sur ' + M.label(pr[0]) + '.' : 'Aucun ennemi à portée. Touche une cible plus lointaine : ils marcheront, puis chargeront.') : mode === 'face' ? 'Fais glisser le doigt autour de la troupe, ou touche la direction à regarder' : sub;
       if (k === panelKey) { const c = $('cs'); if (c) c.textContent = cs; $('ps').textContent = T; $('pm').textContent = st; $('b1').style.width = 100 * men / mx + '%'; $('b2').style.width = mo + '%'; $('b3').style.width = wd + '%'; $('cv').textContent = flk ? 'Pris de flanc !' : abr; return; }
       h = `<div class="head"><div><h2>${title}</h2><p id="ps">${T}</p></div><button class="x" data-do="x" aria-label="Désélectionner">×</button></div>
         <div class="bars"><span id="pm">${st}</span><div class="bar"><i id="b1" style="width:${100 * men / mx}%"></i></div><span>Moral</span><div class="bar m"><i id="b2" style="width:${mo}%"></i></div><span>Forme</span><div class="bar c"><i id="b3" style="width:${wd}%"></i></div><span>Abri</span><span id="cv">${abr}</span></div>` +
-        (own ? '<div class="btns ord">' + (qs.length ? `<button data-do="charge" class="chg ${mode === 'charge' ? 'on' : ''}" ${can.length ? '' : 'aria-disabled="true"'}>Charge !<small id="cs">${cs}</small></button>` : '') + (u.type === 'gen' && one ? [['corps', 'Son corps']] : [['halt', 'Halte'], us.some(q => q.type === 'inf') && ['run', one && u.run ? 'Au pas' : 'Courir', one && u.run], ['back', 'Repli'], ['face', 'Pivoter', mode === 'face'],
-          one && u.type === 'inf' && (u.sk != null ? ['join', 'Rentrer'] : u.men > 1500 && ['sk', 'Tirailleurs']), ['multi', 'Ajouter', mode === 'multi'], one && ['corps', 'Corps']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
+        (own ? '<div class="btns ord">' + (qs.length ? `<button data-do="charge" class="chg ${mode === 'charge' ? 'on' : ''}" ${can.length ? '' : 'aria-disabled="true"'}>Charge !<small id="cs">${cs}</small></button>` : '') + (u.type === 'gen' && one ? [['corps', 'Son corps']] : [['halt', 'Halte'], us.some(q => q.type === 'inf') && ['run', (one || bri) && u.run ? 'Au pas' : 'Courir', (one || bri) && u.run], ['back', 'Repli'], ['face', 'Pivoter', mode === 'face'],
+          (one || bri) && u.type === 'inf' && (u.sk != null ? ['join', 'Rentrer'] : us.some(M.canSk) && ['sk', 'Tirailleurs']), ['multi', 'Ajouter', mode === 'multi'], (one || bri) && ['corps', 'Corps']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
     }
     if (k !== panelKey) { panelKey = k; p.innerHTML = h; }
   }
@@ -204,8 +213,8 @@
     if (d.corps) return corps(d.corps);
     if (d.do === 'x') { sel.clear(); mode = ''; } if (d.do === 'halt') give({ k: 'halt' }); if (d.do === 'back') give({ k: 'back' });
     if (d.do === 'charge') { chargeKey(); draw1(); return; } if (d.do === 'multi') mode = mode === 'multi' ? '' : 'multi';
-    if (d.do === 'corps') corps(U([...sel][0]).corps); if (d.do === 'dec') decisions(); if (d.do === 'run') give({ k: 'run' }); if (d.do === 'face') mode = mode === 'face' ? '' : 'face';
-    if (d.do === 'sk') { const k = M.detach(G, chosen()[0]); if (k) { pick([k.id]); blip(); } }
+    if (d.do === 'corps') corps(U([...sel][0]).corps); if (d.do === 'dec') decisions(); if (d.do === 'run') { const l = chosen(), v = !(l[0] && l[0].run); for (const q of l) if (!!q.run !== v) M.issue(G, q, { k: 'run' }); blip(); } if (d.do === 'face') mode = mode === 'face' ? '' : 'face';
+    if (d.do === 'sk') { const v = chosen().filter(M.canSk).sort((a, b) => a.near - b.near)[0], k = v && M.detach(G, v); if (k) { pick([k.id]); blip(); } }
     if (d.do === 'join') { const k = chosen()[0], u = U(k.sk); if (M.rejoin(G, k)) { pick([u.id]); blip(); } else if (M.act(u)) { M.issue(G, k, { k: 'move', path: [[u.x, u.y]] }); say('Les tirailleurs sont trop loin. Ils se rapprochent de leur brigade.'); } }
     panelKey = ''; draw1();
   });
@@ -219,10 +228,11 @@
     <li><b>Donner un ordre :</b> pose le doigt sur une ligne et trace sa route. Elle arrive face à la fin du trait.</li>
     <li><b>Orienter :</b> fais tourner la poignée dorée devant la troupe. Si elle marche, la poignée est au point d\u2019arrivée. « Pivoter » laisse tourner depuis n\u2019importe où sur la carte.</li>
     <li><b>Troupes superposées :</b> touche encore au même endroit pour passer à la suivante. L\u2019écusson et l\u2019étiquette se touchent aussi.</li>
+    <li><b>Brigades et bataillons :</b> un appui prend toute la brigade. Un second appui prend un seul de ses bataillons.</li>
     <li><b>Attaquer :</b> sélectionne, puis touche un ennemi. La troupe s\u2019arrête à bonne portée et tire.</li>
     <li><b>Charger :</b> « Charge ! » montre les cibles. Touche un ennemi, ou « Charge ! » une seconde fois pour foncer sur la meilleure.</li>
     <li><b>Plusieurs unités :</b> le bouton en pointillés trace un cadre autour d\u2019elles. Un appui long prend tout un corps. « Ajouter » les prend une par une.</li>
-    <li><b>Carte :</b> un doigt pour glisser, deux pour zoomer. On peut donner des ordres en pause. Si l\u2019image rame, coupe le relief en bas de ce menu.</li></ul>
+    <li><b>Carte :</b> un doigt pour glisser, deux pour zoomer. Le bouton aux quatre flèches montre tout le champ de bataille, puis te ramène. On peut donner des ordres en pause. Si l\u2019image rame, coupe le relief en bas de ce menu.</li></ul>
     <h3>Ce qui fait gagner</h3><ul>
     <li><b>Les flancs :</b> une ligne ne tire que devant elle et pivote lentement. Prise de côté ou de dos, elle perd son moral deux à trois fois plus vite.</li>
     <li><b>La charge :</b> elle brise un ennemi ébranlé, pris de flanc ou des canons. De face contre une ligne fraîche, elle échoue souvent : use-la d\u2019abord par le feu. Une troupe qui charge ne tire pas, s\u2019essouffle vite et se replie après vingt minutes sans décision. L\u2019infanterie charge à moins de 900 m, la cavalerie à moins de 2 300 m.</li>
@@ -253,7 +263,7 @@
   let banT = 0; function banner(n, x, side, when) { const b = $('phase'); b.className = side || ''; b.innerHTML = `${when ? '<i>' + when + '</i>' : ''}<b>${n}</b><span>${x}</span>`; b.hidden = false; banT = performance.now() + 5000 + x.length * 45; }
   $('phase').onclick = () => { $('phase').hidden = true; };
   let faKey = ''; function faits() { const l = M.feats(G, G.player), k = l.map(f => f.k).join(); if (k === faKey) return; faKey = k; $('faits').innerHTML = l.map(f => `<button data-f="${f.k}">★ ${f.n}</button>`).join(''); }
-  $('faits').onclick = e => { const b = e.target.closest('button'), f = b && sc.fa.find(q => q.k === b.dataset.f); if (!f) return; const us = M.team(G, f); if (us[0]) { cam.x = us[0].x; cam.y = us[0].y; fix(); } sheet(`<h2>${f.n}</h2><p>${f.x}</p><p><b>${us.map(u => u.name).join(', ')}.</b> ${FX[f.type]} Une seule fois dans la bataille, avant ${hm(f.t2)}.</p><div class="btns"><button data-fa="${f.k}" class="go">Donner l\u2019ordre</button><button data-close>Plus tard</button></div>`); };
+  $('faits').onclick = e => { const b = e.target.closest('button'), f = b && sc.fa.find(q => q.k === b.dataset.f); if (!f) return; const us = M.team(G, f); if (us[0]) { cam.x = us[0].x; cam.y = us[0].y; fix(); } sheet(`<h2>${f.n}</h2><p>${f.x}</p><p><b>${[...new Set(us.map(u => u.name))].join(', ')}.</b> ${FX[f.type]} Une seule fois dans la bataille, avant ${hm(f.t2)}.</p><div class="btns"><button data-fa="${f.k}" class="go">Donner l\u2019ordre</button><button data-close>Plus tard</button></div>`); };
   function forces(s) { const us = G.units.filter(u => u.side === s && u.type !== 'gen'), n = us.filter(u => u.type === 'inf' || u.type === 'cav').reduce((a, u) => a + u.max, 0), c = us.filter(u => u.type === 'art' || u.type === 'mit').reduce((a, u) => a + u.max / 25, 0);
     return `<h3 class="${s}">${s === 'F' ? 'Français' : 'Allemands'} : ${nf(Math.round(n / 100) * 100)} hommes, ${Math.round(c)} pièces</h3><ul class="corpsl">` + Object.keys(M.CORPS[s]).map(k => { const q = us.filter(u => u.corps === k); if (!q.length) return ''; const at = Math.min(...q.map(u => u.at)), late = at > M.START; return `<li><b>${M.CORPS[s][k].name}</b>, ${M.CORPS[s][k].chief}<i>${nf(Math.round(q.filter(u => u.type === 'inf' || u.type === 'cav').reduce((a, u) => a + u.max, 0) / 100) * 100)} h.${late ? ', vers ' + hm(at) : ''}</i></li>`; }).join('') + '</ul>'; }
   function brief() {
@@ -268,7 +278,8 @@
   }
   const journal = () => `<details><summary>Journal de la bataille</summary><ol class="jrn">${G.log.map(l => `<li class="${l.kind}"><b>${hm(l.t)}</b> ${l.txt}</li>`).join('')}</ol></details>`;
   function bilan() { // tout ce que chaque brigade a donné et reçu
-    const us = G.units.filter(u => u.type !== 'gen' && u.sk == null && u.st !== 'off').map(u => { const k = G.units.filter(q => q.sk === u.id && !q.merged); return { ...u, lost: u.max - u.men + k.reduce((a, q) => a + q.max - q.men, 0), full: u.max + k.reduce((a, q) => a + q.max, 0), kills: (u.kills || 0) + G.units.filter(q => q.sk === u.id).reduce((a, q) => a + (q.kills || 0), 0) }; });
+    const B = new Map(); for (const u of G.units) if (u.type !== 'gen' && u.st !== 'off') { const k = u.side + u.name; B.has(k) ? B.get(k).push(u) : B.set(k, [u]); }
+    const us = [...B.values()].map(l => { const v = l.filter(q => !q.merged), n = f => v.filter(q => q.sk == null && q.st === f).length, t = v.filter(q => q.sk == null).length; return { ...l[0], lost: v.reduce((a, q) => a + q.max - q.men, 0), full: v.reduce((a, q) => a + q.max, 0), kills: l.reduce((a, q) => a + (q.kills || 0), 0), st: n('gone') === t ? 'gone' : n('gone') + n('rout') > t / 2 ? 'rout' : '' }; });
     if (!us.length) return ''; const best = s => us.filter(u => u.side === s).sort((a, b) => b.kills - a.kills)[0], hurt = us.filter(u => u.lost > 100).sort((a, b) => b.lost / b.full - a.lost / a.full)[0], tab = s => `<h3 class="${s}">${s === 'F' ? 'Français' : 'Allemands'}</h3><table><tr><th>Unité</th><th>Effectif</th><th>Pertes</th><th>Infligées</th></tr>${us.filter(u => u.side === s).sort((a, b) => b.lost - a.lost).map(u => `<tr><td>${u.name}${u.st === 'gone' ? ' <em>détruite</em>' : u.st === 'rout' ? ' <em>en déroute</em>' : ''}</td><td>${nf(u.full)}</td><td>${nf(u.lost)}</td><td>${nf(u.kills)}</td></tr>`).join('')}</table>`;
     const b = best(G.player), e = best(M.foe(G.player)), fa = (sc.fa || []).filter(f => G.fa && G.fa[f.k]);
     return `<h3>À l\u2019ordre de l\u2019armée</h3><ul>${b && b.kills > 50 ? `<li><b>${b.name}</b> a fait le plus de mal à l\u2019ennemi : ${nf(b.kills)} hommes hors de combat.</li>` : ''}${e && e.kills > 50 ? `<li>Votre adversaire le plus dur : <b>${e.name}</b>, ${nf(e.kills)} hommes touchés.</li>`.replace('Votre', 'Ton') : ''}${hurt ? `<li><b>${hurt.name}</b> a payé le prix fort : ${Math.round(100 * hurt.lost / hurt.full)} % de pertes.</li>` : ''}${fa.length ? `<li>Faits d\u2019armes : ${fa.map(f => f.n + ' (' + hm(G.fa[f.k]) + ')').join(', ')}.</li>` : ''}</ul><details><summary>Bilan par brigade</summary>${tab(G.player)}${tab(M.foe(G.player))}</details>${journal()}`;
@@ -366,12 +377,12 @@
   const smooth = p => { if (p.length < 3) return p; const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let t = .25; t <= 1; t += .25) o.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } return o; };
   // écusson sur une hampe fine : arme, effectif, nom, moral
   function ecu(u, x, y) {
-    if (cam.z < .1 && !sel.has(u.id)) { g.save(); g.translate(x, y); g.scale(.8, .8); const t = ecu0(u, 0, 0); g.restore(); return y + t * .8; } return ecu0(u, x, y);
+    if (cam.z < .1 && !u.s) { const e = cam.z < .05 ? .66 : .8; g.save(); g.translate(x, y); g.scale(e, e); const t = ecu0(u, 0, 0); g.restore(); return y + t * e; } return ecu0(u, x, y);
   }
   // étiquettes : la première posée garde sa place, les suivantes s'effacent
   let pris = []; const libre = (x, y, w, h) => { for (const b of pris) if (x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]) return false; pris.push([x, y, x + w, y + h]); return true; };
   function ecu0(u, x, y) {
-    const s = sel.has(u.id), h = cam.z > .1 ? 40 : 30, t = y - h - 14, big = cam.z > .1 || s, a = 9; g.strokeStyle = 'rgba(236,228,204,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x, t + 16); g.stroke();
+    const s = u.s != null ? u.s : sel.has(u.id), h = cam.z > .1 ? 40 : 30, t = y - h - 14, big = cam.z > .1 || s, a = 9; g.strokeStyle = 'rgba(236,228,204,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x, t + 16); g.stroke();
     if (big) { g.font = '700 14px "Old Standard TT",Georgia,serif'; const n = nf(u.men), tw = g.measureText(n).width + 8, nw = (g.font = '13px "Old Standard TT",Georgia,serif', Math.max(tw, g.measureText(u.name).width + 8)), named = (cam.z > .17 || s) && libre(x + a, t - 1, nw, 29), w = named ? nw : tw; if (named || s && sel.size === 1 || libre(x + a, t - 1, tw, 16)) { boites[u.id] = [x + a, t - 1, x + a + w, t + (named ? 28 : 15)]; g.fillStyle = s ? 'rgba(74,48,16,.9)' : 'rgba(18,16,13,.66)'; g.fillRect(x + a, t - 1, w, named ? 29 : 16); g.textAlign = 'left'; g.fillStyle = '#f5edd8'; g.font = '700 14px "Old Standard TT",Georgia,serif'; g.fillText(n, x + a + 3, t + 11); if (named) { g.fillStyle = '#d8ccae'; g.font = '13px "Old Standard TT",Georgia,serif'; g.fillText(u.name, x + a + 3, t + 24); } g.textAlign = 'center'; } }
     const f = () => { g.beginPath(); g.moveTo(x - a, t - 2); g.lineTo(x + a, t - 2); g.lineTo(x + a, t + 9); g.quadraticCurveTo(x + a - 1, t + 15, x, t + 19); g.quadraticCurveTo(x - a + 1, t + 15, x - a, t + 9); g.closePath(); }; f(); const q = g.createLinearGradient(x - a, t, x + a, t + 18), F = u.side === 'F'; q.addColorStop(0, F ? '#d2473f' : '#5b86c4'); q.addColorStop(1, F ? '#7a1716' : '#1d3c6e'); g.fillStyle = q; g.fill(); g.strokeStyle = s ? '#ffd873' : '#e6dcc0'; g.lineWidth = s ? 2.4 : 1.3; g.stroke();
     g.strokeStyle = g.fillStyle = '#f7efda'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath(); if (u.type === 'inf') { g.moveTo(x - 4.5, t + 12); g.lineTo(x + 4.5, t + 1.500); if (u.sk != null) { g.moveTo(x - 4.5, t + 1.5); g.lineTo(x + 4.5, t + 12); } g.stroke(); } else if (u.type === 'cav') { g.arc(x - 1, t + 7, 5, -1.9, 1.3); g.stroke(); } else { g.moveTo(x - 5, t + 5); g.lineTo(x + 5, t + 2.5); g.stroke(); g.beginPath(); g.arc(x - 1.5, t + 9, 3, 0, 7); g.stroke(); }
@@ -413,8 +424,28 @@
     if (calm) return; if (sc.meteo === 'neige') { g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 130; i++) { const s = 1 + (i % 4) * .55, x = ((i * 137.5 + t * 16 * s + Math.sin(t + i) * 12 - cam.x * cam.z * .6) % (vw + 20) + vw + 20) % (vw + 20) - 10, y = ((i * 91.3 + t * 42 * s - cam.y * cam.z * .6) % (vh + 20) + vh + 20) % (vh + 20) - 10; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); } }
     if (sc.meteo === 'pluie') { g.strokeStyle = 'rgba(225,235,240,.32)'; g.lineWidth = 1.1; g.beginPath(); for (let i = 0; i < 110; i++) { const x = (i * 97.3 + t * 90) % (vw + 40), y = (i * 61.7 + t * 620 * (1 + (i % 3) * .2)) % (vh + 40); g.moveTo(x, y); g.lineTo(x - 3, y - 15); } g.stroke(); }
   }
+  // Un écusson par brigade tant que ses bataillons sont proches ; de près, ou pour un bataillon choisi seul, un écusson chacun.
+  function marques(us) {
+    const out = [], M1 = new Map();
+    for (const u of us) {
+      if (u.type === 'gen') { out.push(u); continue; } const s = sel.has(u.id), seul = u.sk != null || !u.bt || cam.z > .24;
+      if (seul) { out.push({ ...u, s, name: u.bt ? u.bt.replace(/ bataillons?/, ' bat.').replace(/ régiment/, ' rég.') + ' ' + u.name : u.name }); continue; }
+      const k = u.side + u.name + s, l = M1.get(k) || []; if (!l.length) M1.set(k, l); const t = l.find(q => M.dist(q[0], u) < 1300); t ? t.push(u) : l.push([u]);
+    }
+    for (const l of M1.values()) for (const t of l) {
+      const a = t[0], n = t.length, moy = f => t.reduce((x, u) => x + f(u), 0), men = moy(u => u.men); if (n < 2) { out.push({ ...a, s: sel.has(a.id) }); continue; }
+      const o = t.find(u => u.order && u.order.k === 'charge') || t.find(u => u.pend) || a;
+      out.push({ ...a, s: sel.has(a.id), x: moy(u => u.x) / n, y: moy(u => u.y) / n, men, morale: moy(u => u.morale * u.men) / Math.max(1, men), st: t.filter(u => u.st === 'rout').length > n / 2 ? 'rout' : t.some(u => u.st === 'melee') ? 'melee' : 'idle', flk: Math.max(...t.map(u => u.flk || -99)), order: o.order, pend: o.pend });
+    }
+    return out;
+  }
+  // de très loin, chaque bataillon devient une barre de couleur, comme sur une carte d'état-major
+  function barre(u) {
+    const a = u.side === 'F' ? '#c8323c' : '#2f62ad', w = Math.max(M.width(u), 9 / cam.z) / 2, gun = u.type === 'art' || u.type === 'mit'; g.lineCap = 'butt'; if (u.st === 'rout') g.globalAlpha = .5;
+    g.strokeStyle = sel.has(u.id) ? '#ffe27a' : 'rgba(250,246,230,.92)'; g.lineWidth = sel.has(u.id) ? 8.5 : 6.5; front(u.x, u.y, w + 1.5 / cam.z, u.dir); g.stroke(); g.strokeStyle = a; g.lineWidth = 4; if (gun) g.setLineDash([2.5, 1.8]); front(u.x, u.y, w, u.dir); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+  }
   function render(dt) {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#77754a'; g.fillRect(0, 0, vw, vh);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = cam.z < .07 ? '#201c17' : '#77754a'; g.fillRect(0, 0, vw, vh);
     if (!G || !MAP.base) return; vue();
     if (VUE.trop) { VUE.regler(false, true); MAP.build(); fix(); say('Ce téléphone peine avec le relief : retour à la vue de dessus. Tu peux le remettre dans le menu.'); } MAP.draw(g, cam, vw, vh, dpr, air()); if (!VUE.on) clouds();
     const F = '"Archivo","Arial Narrow",Arial,sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
@@ -423,7 +454,7 @@
     if (cam.z > .07) for (const r of [...M.RAVINES, ...M.RIVERS]) if (r.name) { const p = r.p[r.p.length / 2 | 0]; text(r.name, sx(p[0], p[1]), sy(p[0], p[1]), 'italic 500 13px ' + F, '#fff8dc', 'rgba(50,60,50,.7)'); }
     for (const v of G.vps) { const p = M.VILLAGES.find(q => q.id === v.id); g.strokeStyle = v.owner === 'F' ? '#c8303a' : '#2c5596'; g.globalAlpha = .75; g.lineWidth = 2.5; g.setLineDash([3, 7]); cercle(p.x, p.y, 480); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; if (v.prog) { g.strokeStyle = v.owner === 'F' ? '#2c5596' : '#c8303a'; g.lineWidth = 5; cercle(p.x, p.y, 480, -1.57, -1.57 + 6.28 * v.prog / 8); g.stroke(); } }
     if (cam.z > .085) for (const l of sc.lieux || []) if (!M.WOODS.some(w => w.name === l[0]) && !M.VILLAGES.some(v => { const p = pr(v.x, v.y + v.r), q = pr(l[1], l[2]); return Math.abs(p[1] + 14 - q[1]) < 17 && Math.abs(p[0] - q[0]) < (v.name.length + l[0].length) * 4; })) text(l[0], sx(l[1], l[2]), sy(l[1], l[2]), 'italic 600 13px ' + F, '#33270f', 'rgba(250,240,205,.8)');
-    const us = G.units.filter(u => M.act(u) && (u.vis || u.side === G.player)), ch = chosen(), one = ch.length === 1 && ch[0], on = u => { const x = sx(u.x, u.y), y = sy(u.x, u.y); return x > -90 && y > -60 && x < vw + 90 && y < vh + 60; };
+    const us = G.units.filter(u => M.act(u) && (u.vis || u.side === G.player)), ch = chosen(), one = ch.length === 1 ? ch[0] : entiere(ch) && (() => { const x = ch.reduce((a, u) => a + u.x + Math.cos(u.dir) * 300, 0) / ch.length, y = ch.reduce((a, u) => a + u.y + Math.sin(u.dir) * 300, 0) / ch.length; return ch.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; })(), on = u => { const x = sx(u.x, u.y), y = sy(u.x, u.y); return x > -90 && y > -60 && x < vw + 90 && y < vh + 60; };
     if (one && !(drag && drag.rot)) sector(one);
     for (const c of ch.length ? us.filter(u => u.type === 'gen' && u.side === G.player && ch.some(q => q.corps === u.corps)) : []) { cercle(c.x, c.y, M.AURA); g.strokeStyle = 'rgba(242,207,99,.9)'; g.lineWidth = 1.5; g.setLineDash([2, 5]); g.stroke(); g.setLineDash([]); }
     const col = G.player === 'F' ? '#c2303a' : '#2d5a9c';
@@ -437,7 +468,7 @@
     const hp = Math.max(10.5, Math.min(34, 50 * cam.z)), k = hp / 32, W = MAP.FWX * k, H = MAP.FHY * k, need = k * dpr, lv = need > 2.3 ? 0 : need > 1.05 ? 1 : 2, ss = MAP.K >> lv, SW = MAP.FWX * ss, SH = MAP.FHY * ss, D = [], ms = performance.now(), now = ms / 130, live = !paused && !wait();
     let kz = 1; const push = (y, x, sh, d, p, z, dim) => D.push([y, x, sh[lv], d, p, z * kz, dim]);
     for (const u of us) {
-      if (!on(u)) continue; const L = men.get(u.id); if (!L) continue; const s = sel.has(u.id), el = u.el;
+      if (!on(u)) continue; if (cam.z < .058 && u.type !== 'gen') { barre(u); continue; } const L = men.get(u.id); if (!L) continue; const s = sel.has(u.id), el = u.el;
       if (s || el) { g.lineCap = 'round'; g.strokeStyle = s ? 'rgba(255,240,170,.5)' : 'rgba(242,190,60,.32)'; g.lineWidth = 16; front(u.x, u.y, M.width(u) / 2 + 20, u.dir); g.stroke(); }
       const kd = MAP.kind(u), d0 = Math.round(u.dir / 1.5708) & 3, aiming = aim[u.id] > G.t && !u.moving, dim = M.locked(G, u), inf = u.type === 'inf', guns = u.type === 'art' || u.type === 'mit', rush = u.order && u.order.k === 'charge', cu = Math.cos(u.dir), su = Math.sin(u.dir);
       for (let i = 0; i < L.length; i++) {
@@ -477,10 +508,10 @@
       for (const e of us) if (e.side !== G.player && e.type !== 'gen' && qs.some(u => M.gap(u, e) < M.REACH[u.type])) { cercle(e.x, e.y, Math.max(20 / cam.z, M.width(e) * .55) + bob / cam.z); g.fillStyle = 'rgba(226,98,30,.2)'; g.fill(); g.strokeStyle = '#ff8a3a'; g.lineWidth = 2.5; g.stroke(); }
       for (const u of qs) { const e = M.prey(G, u); if (e) arrow([[sx(u.x, u.y), sy(u.x, u.y)], [sx(e.x, e.y), sy(e.x, e.y)]], '#f0702e', 0); }
     }
-    pris = []; boites = {}; const dit = (s, x, y, f, c, h) => { if (libre(x - 26, y - 11, 52, 13)) text(s, x, y, f, c, h); };
-    for (const u of us) if (on(u) && u.type !== 'gen') { const p = pr(u.x, u.y), h = cam.z > .1 ? 54 : 35; pris.push([p[0] - 8, p[1] - h, p[0] + 8, p[1] - h + 18]); }
-    const rang = u => sel.has(u.id) ? 3 : u.type === 'gen' ? 2 : u.st === 'melee' || u.st === 'rout' ? 1 : 0;
-    for (const u of us.slice().sort((a, b) => rang(b) - rang(a) || b.y - a.y)) {
+    const mk = marques(us); pris = []; boites = {}; ecus = {}; const dit = (s, x, y, f, c, h) => { if (libre(x - 26, y - 11, 52, 13)) text(s, x, y, f, c, h); };
+    for (const u of mk) if (on(u) && u.type !== 'gen') { const p = pr(u.x, u.y), h = cam.z > .1 ? 54 : 35; ecus[u.id] = [p[0], p[1] - (cam.z > .1 ? 47 : 28)]; pris.push([p[0] - 8, p[1] - h, p[0] + 8, p[1] - h + 18]); }
+    const rang = u => (u.s != null ? u.s : sel.has(u.id)) ? 3 : u.type === 'gen' ? 2 : u.st === 'melee' || u.st === 'rout' ? 1 : 0;
+    for (const u of mk.slice().sort((a, b) => rang(b) - rang(a) || b.y - a.y)) {
       if (!on(u)) continue; const x = sx(u.x, u.y), y = sy(u.x, u.y), t = u.type === 'gen' ? flag(u, x, y, 1) : ecu(u, x, y);
       if (u.st === 'rout') dit('Déroute', x + 8, t - 5, '700 13px ' + F, '#fff', '#a01c1c');
       else if (u.flk > G.t - 5) dit('Flanc !', x + 8, t - 5, '700 13px ' + F, '#ffe27a', '#6b1212');
@@ -490,7 +521,7 @@
     }
     lumiere(); peindrePoignee();
     if (drag && drag.cad && drag.moved) { const x = Math.min(drag.x, drag.cad[0]), y = Math.min(drag.y, drag.cad[1]), w = Math.abs(drag.x - drag.cad[0]), h = Math.abs(drag.y - drag.cad[1]); g.fillStyle = 'rgba(242,207,99,.16)'; g.fillRect(x, y, w, h); g.strokeStyle = '#f2cf63'; g.lineWidth = 2; g.setLineDash([7, 5]); g.strokeRect(x, y, w, h); g.setLineDash([]); }
-    for (const v of M.VILLAGES) if (v.vp || cam.z > .05) text(v.name, sx(v.x, v.y + v.r), sy(v.x, v.y + v.r) + 14, (v.vp ? '700 15px ' : '600 13px ') + F, '#201a10', 'rgba(255,250,228,.85)');
+    for (const v of M.VILLAGES) if (v.vp || cam.z > .062) { const x = sx(v.x, v.y + v.r), y = sy(v.x, v.y + v.r) + 14, w = v.name.length * 7; if (cam.z > .1 || [0, 16, -40].some(d => libre(x - w / 2, y + d - 11, w, 13) && (text(v.name, x, y + d, (v.vp ? `700 ${cam.z < .062 ? 13 : 15}px ` : '600 13px ') + F, '#201a10', 'rgba(255,250,228,.85)'), 1))) { if (cam.z > .1) text(v.name, x, y, (v.vp ? '700 15px ' : '600 13px ') + F, '#201a10', 'rgba(255,250,228,.85)'); } }
   }
   function draw1() { hud(); panel(); }
 
@@ -500,7 +531,7 @@
   function enter() { sc = BATAILLES.find(s => s.id === G.sc) || BATAILLES[0]; M.load(sc); if (mapId !== sc.id || freshMap) { MAP.build(); mapId = sc.id; freshMap = false; } for (const k in burn) delete burn[k]; $('phase').hidden = true; men = new Map(); document.body.className = G.player; fx = []; feed = []; drawFeed(); sel.clear(); mode = ''; but = pile = drag = null; cadre = false; montreCadre(); seenLog = G.log.length; vpKey = panelKey = faKey = ''; $('faits').innerHTML = ''; last = 0; acc = 0; size(); draw1(); showTip(); }
   let mapId = '', freshMap = false;
   function begin(...a) { audio(); $('load').hidden = false; setTimeout(() => { try { begin0(...a); } finally { $('load').hidden = true; } }, 40); } // laisse le temps d'afficher l'attente
-  function begin0(side, mod, camp) { M.load(sc); freshMap = true; G = M.newGame({ player: side, level, mod }); if (camp != null) G.camp = camp; paused = true; speed = 1; tip = camp > 2 ? 0 : 1; cam.z = vw < 600 ? .15 : .17; { const a = G.units.filter(u => M.act(u) && u.side === side && u.type !== 'gen').sort((p, q) => Math.min(...G.units.filter(e => e.side !== side).map(e => M.dist(p, e))) - Math.min(...G.units.filter(e => e.side !== side).map(e => M.dist(q, e)))).slice(0, 4); cam.x = a.reduce((s, u) => s + u.x, 0) / a.length; cam.y = a.reduce((s, u) => s + u.y, 0) / a.length; } ended = false; enter(); brief(); }
+  function begin0(side, mod, camp) { M.load(sc); freshMap = true; G = M.newGame({ player: side, level, mod }); if (camp != null) G.camp = camp; paused = true; speed = 1; tip = camp > 2 ? 0 : 1; { const a = G.units.filter(u => M.act(u) && u.type !== 'gen' && (u.side === side || G.units.some(e => e.side === side && M.act(e) && M.dist(u, e) < 3500))), X = a.map(u => u.x), Y = a.map(u => u.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2; cam.z = Math.max(.05, Math.min(.13, vw / (x1 - x0 + 1100), (vh - 260) / ((y1 - y0 + 900) * VUE.F))); } ended = false; enter(); brief(); }
   function restore(s) { if (window.CAMP) CAMP.leave(); G = s.G; level = G.level; Object.assign(cam, s.cam); paused = true; tip = 0; ended = false; enter(); }
   function menu() { G = null; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height); document.body.className = 'menu'; { const c = window.CAMP && CAMP.has(), s = load(), one = s && s.G.camp == null; $('resume').hidden = !c && !one; $('resume').textContent = one ? 'Reprendre la bataille' : c ? 'Reprendre la campagne, ' + c.d : ''; } $('tip').hidden = true; }
   let single = false;

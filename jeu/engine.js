@@ -63,8 +63,29 @@
   const fx = (u, k) => u.fx && u.fx[k] || 1; // effets de l'équipement, du chef et des technologies (voir arsenal.js)
   const range = u => u.fx && u.fx.rb && !RANGE[u.side][u.type] ? u.fx.rb : RANGE[u.side][u.type] * fx(u, 'r');
   const foe = s => s === 'F' ? 'P' : 'F';
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const dist = (a, b) => { const x = a.x - b.x, y = a.y - b.y; return Math.sqrt(x * x + y * y); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------- Bataillons ----------
+  // Chaque brigade est découpée en bataillons (cavalerie : régiments ; artillerie : groupes de batteries).
+  // Toutes les pièces gardent le nom de la brigade ; bt est leur numéro, px et py leur place dans la formation.
+  const nieme = (n, f) => n === 1 ? (f ? '1re' : '1er') : n + 'e';
+  function decoupe(type, name, men, total) {
+    const a = clamp(110 / total, 2, 6), nb = Math.max(1, Math.round(men / 680));
+    let k = type === 'inf' ? Math.min(nb, Math.max(2, Math.round(a * men / 4000))) : type === 'mit' ? men >= 300 ? 2 : 1 : Math.min(4, Math.ceil(a), Math.max(1, Math.round(men / (type === 'cav' ? 500 : 290))));
+    if (k < 2) return [''];
+    return Array.from({ length: k }, (_, i) => {
+      if (type !== 'inf') return nieme(i + 1) + (type === 'cav' ? /^\d/.test(name) ? ' groupe d’escadrons' : ' régiment' : ' groupe');
+      if (k === 2 && nb >= 5 && !/^\d.*(ligne|tirailleurs|fusiliers|zouaves|marche)/.test(name)) return nieme(i + 1) + ' régiment';
+      const p = Math.round(i * nb / k) + 1, q = Math.round((i + 1) * nb / k); return p >= q ? nieme(q) + ' bataillon' : nieme(p) + (q - p > 1 ? ' à ' : ' et ') + nieme(q) + ' bataillons';
+    });
+  }
+  // place de n pièces de largeur w : deux lignes pour l'infanterie, une seule pour les autres
+  const LIGNE2 = 260;
+  function bloc(n, type, w) { const rg = type === 'inf' && n > 2 ? 2 : 1, c = Math.ceil(n / rg); return Array.from({ length: n }, (_, i) => { const l = i / c | 0, m = l ? n - c : c; return [((i % c) - (m - 1) / 2) * (w + 40), l * LIGNE2]; }); }
+  const soeurs = (G, u) => G.units.filter(q => q.side === u.side && q.name === u.name && q.type !== 'gen' && q.sk == null);
+  // une seule dépêche pour toute la brigade
+  function dit(G, u, k, n) { const S = G.dits || (G.dits = {}); k += u.side + u.name; if (S[k] != null && G.t - S[k] < n) return false; S[k] = G.t; return true; }
 
   function newGame(opt) {
     const G = {
@@ -72,22 +93,23 @@
       auto: !!opt.auto, essai: opt.essai, // essai : deux armées de l'ordinateur, avec le réglage de difficulté
        units: [], vps: [], log: [], power: SC.power || 0, used: {}, lock: {}, hold: { F: 0, P: 0 }, over: null
     };
-    const mod = opt.mod || {};
+    const mod = opt.mod || {}, nob = OOB.length + (mod.add || []).length;
     OOB.concat(mod.add || []).forEach((o, i) => {
       let [side, corps, type, name, men, x, y, at, q, g] = o;
-      const m = (mod.unit && mod.unit(side, name, type)) || {}; men = Math.round(men * (m.men || 1)); q = (q + (m.q || 0)) * (SC.val ? SC.val[side] : 1) * (side !== G.player && (!G.auto || G.essai) ? [.84, 1, 1.07][G.level] : 1); if (men < 200) return;
-      if (at > START && mod.shift) at = Math.max(START, at + (mod.shift[side] || 0)); i = G.units.length;
-      const U0 = {
-        id: i, side, corps, type, name, men, max: men, x, y, at, q, morale: 100, dir: SC.face ? SC.face[side] : side === 'F' ? Math.PI : 0,
-        st: at > START ? 'off' : 'idle', order: null, pend: null, still: at ? 0 : 20, wind: 100, hit: -99, vis: side === G.player, near: 1e9, fireT: -99, tgt: -1, arm: m.arm || 0, xp: m.xp || 0, fx: m.fx || null, wp: m.wp, ch: m.ch, kills: 0, ai: i % 5, g: g || null, hx: x, hy: y
-      }; G.units.push(U0);
+      const m = (mod.unit && mod.unit(side, name, type)) || {}; men = Math.round(men * (m.men || 1)); q = (q + (m.q || 0)) * (SC.val ? SC.val[side] : 1) * (side !== G.player && (!G.auto || G.essai) ? [.84, 1, 1.07][G.level] : 1); if (men < 200) return; const bts = decoupe(type, name, men, nob), W1 = width({ type, men: men / bts.length, bt: 1 }), B = bloc(bts.length, type, W1);
+      if (at > START && mod.shift) at = Math.max(START, at + (mod.shift[side] || 0)); const ib = i;
+      const d0 = SC.face ? SC.face[side] : side === 'F' ? Math.PI : 0;
+      bts.forEach((bt, j) => { const [px, py] = B[j], id = G.units.length, n = Math.round(men / bts.length), X = clamp(x - Math.sin(d0) * px - Math.cos(d0) * py, 60, W - 60), Y = clamp(y + Math.cos(d0) * px - Math.sin(d0) * py, 60, H - 60); G.units.push({
+        id, side, corps, type, name, bt, pi: j, bi: ib, px, py, bx: x, by: y, men: n, max: n, x: X, y: Y, at, q, morale: 100, dir: d0,
+        st: at > START ? 'off' : 'idle', still: at ? 0 : 20, wind: 100, hit: -99, vis: side === G.player, near: 1e9, fireT: -99, tgt: -1, arm: m.arm || 0, xp: m.xp || 0, fx: m.fx || null, wp: m.wp, ch: m.ch, kills: 0, seen: -99, flk: -99, want: null, keep: 0, piv: 0, run: false, moving: false, el: null, sk: null, order: null, pend: null, imp: -99, shk: -99, cd: 0, skT: 0, routT: -99, merged: 0, ai: id % 5, g: g || null, hx: X, hy: Y
+      }); });
     });
     // un général par corps, avec l'escorte
     for (const s of ['F', 'P']) for (const c in CORPS[s]) {
       const us = G.units.filter(u => u.side === s && u.corps === c); if (!us.length) continue;
       const at = Math.min(...us.map(u => u.at)), f = us.filter(u => u.at === at), hm = SC.home[s]; let x = f.reduce((a, u) => a + u.x, 0) / f.length, y = f.reduce((a, u) => a + u.y, 0) / f.length;
       if (at <= START) { const a = Math.atan2(hm[1] - y, hm[0] - x); x = clamp(x + Math.cos(a) * 500, 100, W - 100); y = clamp(y + Math.sin(a) * 500, 100, H - 100); }
-      G.units.push({ ...us[0], id: G.units.length, type: 'gen', name: CORPS[s][c].chief, men: 40, max: 40, q: 2, fx: null, wp: null, ch: null, x, y, at, hx: x, hy: y, st: at > START ? 'off' : 'idle', g: null, ai: G.units.length % 5 });
+      G.units.push({ ...us[0], id: G.units.length, type: 'gen', name: CORPS[s][c].chief, men: 40, max: 40, q: 2, bt: '', bi: null, px: 0, py: 0, fx: null, wp: null, ch: null, x, y, at, hx: x, hy: y, st: at > START ? 'off' : 'idle', g: null, ai: G.units.length % 5 });
     }
     for (const v of VILLAGES) if (v.vp) G.vps.push({ id: v.id, owner: v.owner, first: v.owner, prog: 0 });
     for (const s of ['F', 'P']) for (const c in CORPS[s]) if (CORPS[s][c].lock) G.lock[c] = CORPS[s][c].lock;
@@ -117,10 +139,10 @@
   }
 
   // Front d'une unité déployée en ligne, en mètres ; il se resserre avec les pertes.
-  const width = u => u.type === 'gen' ? 60 : u.type === 'inf' ? (u.sk ? 260 + u.men * .45 : 180 + u.men * .125) : u.type === 'cav' ? 160 + u.men * .24 : u.type === 'mit' ? 260 : 220 + u.men * .28;
+  const width = u => u.type === 'gen' ? 60 : u.type === 'inf' ? (u.sk != null ? 130 + u.men * .5 : u.bt ? 60 + u.men * .16 : 180 + u.men * .125) : u.type === 'cav' ? (u.bt ? 50 : 160) + u.men * .24 : u.type === 'mit' ? (u.bt ? 130 : 260) : (u.bt ? 60 : 220) + u.men * .28;
   const ends = u => { const w = width(u) * .42, px = -Math.sin(u.dir) * w, py = Math.cos(u.dir) * w; return [[u.x, u.y], [u.x + px, u.y + py], [u.x - px, u.y - py]]; };
   // distance entre deux lignes (centre et ailes)
-  function gap(a, b) { let m = 1e9; const A = ends(a), B = ends(b); for (const p of A) for (const q of B) m = Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1])); return m; }
+  function gap(a, b) { let m = 1e18; const A = ends(a), B = ends(b); for (const p of A) for (const q of B) { const x = p[0] - q[0], y = p[1] - q[1], d = x * x + y * y; if (d < m) m = d; } return Math.sqrt(m); }
   const ARC = .95; // demi-arc de tir
   const chief = (G, u) => G.units.find(c => c.type === 'gen' && c.side === u.side && c.corps === u.corps && act(c));
   const led = (G, u) => { const c = chief(G, u); return !!c && dist(c, u) < AURA; };
@@ -170,7 +192,7 @@
     const wall = u.type === 'cav' && e.type === 'inf' && !fl && e.morale > 55 && e.sk == null;
     e.morale = Math.max(0, e.morale - (wall ? 4 : 20) * ratio * (.35 + .65 * w) * (fl ? 1.7 : 1) * (cover(e) < .7 ? .6 : 1) / e.q); if (wall) u.morale = Math.max(0, u.morale - 12); if (fl) e.shk = G.t;
     if (G.ev && (u.vis || e.vis)) G.ev.push({ k: 'choc', x: (u.x + e.x) / 2, y: (u.y + e.y) / 2, u: u.id });
-    if (u.side === G.player || e.side === G.player || G.auto) log(G, wall ? 'La charge se brise sur ' + label(e) : cap(label(u)) + pl(u, ' aborde ', ' abordent ') + label(e) + (fl ? ' de flanc' : ''), u.side, u);
+    if ((u.side === G.player || e.side === G.player || G.auto) && dit(G, u, 'a', 15)) log(G, wall ? 'La charge se brise sur ' + label(e) : cap(label(u)) + pl(u, ' aborde ', ' abordent ') + label(e) + (fl ? ' de flanc' : ''), u.side, u);
     hurt(G, e, 0, u); if (wall) hurt(G, u, 0, e);
   }
   function nearest(G, u, f) { let b = null, m = 1e9; for (const e of G.units) if (e.side !== u.side && e.type !== 'gen' && act(e) && e.st !== 'rout' && f(e)) { const d = dist(u, e); if (d < m) { m = d; b = e; } } return b; }
@@ -178,27 +200,26 @@
   // Place un groupe en ligne face à la direction d'arrivée : infanterie devant, canons puis cavalerie derrière.
   function lineup(us, tx, ty, a) {
     const rows = [us.filter(u => u.sk), us.filter(u => u.type === 'inf' && !u.sk), us.filter(u => u.type === 'art' || u.type === 'mit'), us.filter(u => u.type === 'cav'), us.filter(u => u.type === 'gen')].filter(r => r.length);
-    const out = {}; let back = 0;
-    for (let r of rows) {
-      while (r.length) {
-        const part = r.slice(0, 4); r = r.slice(4);
-        const px = -Math.sin(a), py = Math.cos(a);
-        part.sort((p, q) => (p.x * px + p.y * py) - (q.x * px + q.y * py));
-        let tot = 0; const off = part.map(u => { const w = width(u) + 70, c = tot + w / 2; tot += w; return c; });
-        part.forEach((u, i) => {
-          const o = off[i] - tot / 2;
-          out[u.id] = [clamp(tx + px * o - Math.cos(a) * back, 80, W - 80), clamp(ty + py * o - Math.sin(a) * back, 80, H - 80)];
-        });
-        back += 450;
+    const out = {}, px = -Math.sin(a), py = Math.cos(a); let back = 0;
+    for (const row of rows) { // chaque brigade reste groupée ; quatre brigades de front au plus
+      const R = new Map(); for (const u of row) { const k = u.type === 'gen' ? u.id : u.name + (u.sk != null); R.has(k) ? R.get(k).push(u) : R.set(k, [u]); }
+      let B = [...R.values()].map(l => { l.sort((p, q) => (p.x * px + p.y * py) - (q.x * px + q.y * py)); const w = Math.max(...l.map(width)), P = bloc(l.length, l[0].sk != null ? '' : l[0].type, w); return { l, P, w: (Math.max(...P.map(p => p[0])) + w / 2) * 2, m: l.reduce((s, u) => s + u.x * px + u.y * py, 0) / l.length, d: Math.max(...P.map(p => p[1])) }; });
+      B.sort((p, q) => p.m - q.m);
+      while (B.length) {
+        const part = B.slice(0, 4); B = B.slice(4); let c = -part.reduce((s, b) => s + b.w + 70, 0) / 2;
+        for (const b of part) { const o = c + (b.w + 70) / 2; c += b.w + 70; if (b.P.length > 2 && b.d) { const n = Math.ceil(b.l.length / 2), V = b.l.slice().sort((p, q) => (q.x * Math.cos(a) + q.y * Math.sin(a)) - (p.x * Math.cos(a) + p.y * Math.sin(a))), f = V.slice(0, n), z = V.slice(n), s = (p, q) => (p.x * px + p.y * py) - (q.x * px + q.y * py); b.l = [...f.sort(s), ...z.sort(s)]; }
+          b.l.forEach((u, i) => { const L = o + b.P[i][0], K = back + b.P[i][1]; out[u.id] = [clamp(tx + px * L - Math.cos(a) * K, 80, W - 80), clamp(ty + py * L - Math.sin(a) * K, 80, H - 80)]; }); }
+        back += 450 + Math.max(...part.map(b => b.d));
       }
     }
     return out;
   }
 
+  const canSk = u => u.type === 'inf' && u.sk == null && u.men >= (u.bt ? 420 : 1500);
   function detach(G, u) {
-    if (u.type !== 'inf' || u.sk || u.men < 1500 || u.st === 'rout' || locked(G, u)) return null;
-    const n = Math.round(u.men * .16); u.men -= n; u.max -= n;
-    const k = { ...u, id: G.units.length, men: n, max: n, sk: u.id, kills: 0, order: null, pend: null, st: 'idle', tgt: -1, still: 0, x: clamp(u.x + Math.cos(u.dir) * 380, 60, W - 60), y: clamp(u.y + Math.sin(u.dir) * 380, 60, H - 60), g: null, ai: G.units.length % 5 };
+    if (!canSk(u) || u.st === 'rout' || locked(G, u)) return null;
+    const n = Math.round(u.men * (u.bt ? .35 : .16)); u.men -= n; u.max -= n;
+    const k = { ...u, id: G.units.length, men: n, max: n, sk: u.id, bt: '', kills: 0, order: null, pend: null, st: 'idle', tgt: -1, still: 0, x: clamp(u.x + Math.cos(u.dir) * 380, 60, W - 60), y: clamp(u.y + Math.sin(u.dir) * 380, 60, H - 60), g: null, ai: G.units.length % 5 };
     G.units.push(k); return k;
   }
   function rejoin(G, k) { const u = k.sk != null && G.units[k.sk]; if (!u || !act(u) || dist(u, k) > 1100) return false; u.men += k.men; u.max += k.max; k.men = 0; k.st = 'gone'; k.merged = 1; return true; }
@@ -238,8 +259,8 @@
     if (e.type === 'gen') return;
     n = Math.min(n, e.men); e.men -= n; if (by) by.kills = (by.kills || 0) + n; e.hit = G.t;
     e.morale = clamp(e.morale - 100 * n / e.max * (k || 1.75) / e.q / fx(e, 'mo') * (e.el && e.el.k !== 'feu' ? .6 : 1), 0, 100);
-    if (e.men < e.max * .28) { e.st = 'gone'; e.order = e.pend = null; log(G, cap(label(e)) + pl(e, ' est hors de combat', ' sont hors de combat'), e.side, e); return; }
-    if (e.morale < 14 && e.st !== 'rout') { e.st = 'rout'; e.order = e.pend = null; e.routT = G.t; log(G, cap(label(e)) + pl(e, ' lâche pied', ' lâchent pied'), e.side, e); }
+    if (e.men < e.max * .28) { e.st = 'gone'; e.order = e.pend = null; const S = soeurs(G, e); if (e.sk == null && S.filter(q => q.st === 'gone').length >= S.length * .6 && dit(G, e, 'g', 1e4)) log(G, cap(label(e)) + pl(e, ' est hors de combat', ' sont hors de combat'), e.side, e); return; }
+    if (e.morale < 14 && e.st !== 'rout') { e.st = 'rout'; e.order = e.pend = null; e.routT = G.t; const S = soeurs(G, e); if (e.sk == null && S.filter(q => q.st === 'rout' || q.st === 'gone').length >= S.length / 2 && dit(G, e, 'r', 45)) log(G, cap(label(e)) + pl(e, ' lâche pied', ' lâchent pied'), e.side, e); }
   }
   function volley(G, u) {
     const R = range(u);
@@ -247,7 +268,7 @@
     let best = null, bs = 0, bd = 0, near = null, nd = 1e9;
     for (const e of G.units) {
       if (e.side === u.side || !act(e) || e.type === 'gen' || !(e.seen > G.t - 6)) continue;
-      const d = gap(u, e); if (d > R) continue;
+      if (dist(u, e) > R + (width(u) + width(e)) * .43) continue; const d = gap(u, e); if (d > R) continue;
       const off = Math.abs(ang(Math.atan2(e.y - u.y, e.x - u.x) - u.dir));
       if (off > ARC && d > 200) { if (d < nd) { nd = d; near = e; } continue; }
       let s = firepower(G, u, e, d); if (e.st === 'rout') s *= .3;
@@ -285,7 +306,7 @@
     hurt(G, a, pb * .0065 * dt * (.7 + .6 * rnd(G)), b, a.shk > G.t - 21 ? 5 : 2.6);
     for (const [u, e] of [[a, b], [b, a]]) if (act(u) && u.st !== 'rout') { u.st = act(e) && e.st !== 'rout' ? 'melee' : 'idle'; u.want = Math.atan2(e.y - u.y, e.x - u.x); if (u.type === 'cav') u.wind = Math.max(0, u.wind - 5 * dt); }
     // vingt minutes sans décision : la charge est repoussée
-    for (const u of [a, b]) if (u.st === 'melee' && u.order && u.order.k === 'charge' && u.order.hit && G.t - u.imp > 20) { u.st = 'idle'; u.imp = -99; issue(G, u, { k: 'back' }); if (u.side === G.player || u.vis) log(G, 'La charge ' + of(u) + ' est repoussée', u.side, u); }
+    for (const u of [a, b]) if (u.st === 'melee' && u.order && u.order.k === 'charge' && u.order.hit && G.t - u.imp > 20) { u.st = 'idle'; u.imp = -99; issue(G, u, { k: 'back' }); if ((u.side === G.player || u.vis) && dit(G, u, 'b', 15)) log(G, 'La charge ' + of(u) + ' est repoussée', u.side, u); }
     if (G.ev && rnd(G) < .12) G.ev.push({ k: 'melee', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   }
 
@@ -306,7 +327,7 @@
         continue;
       }
       if (u.st === 'gone') continue;
-      if (u.pend && G.t >= u.pend.at) { u.order = u.pend.o; u.pend = null; if (u.st === 'idle') u.st = 'idle'; if (u.order.k === 'charge' && (u.vis || u.side === G.player)) log(G, cap(label(u)) + (u.type === 'cav' ? pl(u, ' charge !', ' chargent !') : pl(u, ' charge à la baïonnette !', ' chargent à la baïonnette !')), u.side, u); }
+      if (u.pend && G.t >= u.pend.at) { u.order = u.pend.o; u.pend = null; if (u.st === 'idle') u.st = 'idle'; if (u.order.k === 'charge' && (u.vis || u.side === G.player) && dit(G, u, 'c', 15)) log(G, cap(label(u)) + (u.type === 'cav' ? pl(u, ' charge !', ' chargent !') : pl(u, ' charge à la baïonnette !', ' chargent à la baïonnette !')), u.side, u); }
       moveUnit(G, u, dt);
       if (u.want != null && !u.moving) { const w = (u.type === 'cav' || u.type === 'gen' || u.sk != null ? .35 : u.piv ? .32 : u.type === 'inf' ? .13 : .1) * dt; // un pivot ordonné va plus vite qu'une ligne surprise
         if (u.piv && Math.abs(ang(u.want - u.dir)) < .02) u.piv = 0; u.dir = ang(u.dir + clamp(ang(u.want - u.dir), -w, w)); }
@@ -318,7 +339,8 @@
         const b = U[j]; if (!act(b)) continue;
         const dx = b.x - a.x, dy = b.y - a.y; if (dx > 900 || dx < -900 || dy > 900 || dy < -900) continue;
         if (a.type === 'gen' || b.type === 'gen') continue;
-        const d = Math.hypot(dx, dy) || 1, gp = a.side !== b.side ? gap(a, b) : 0, need = a.side === b.side ? (width(a) + width(b)) * .3 * Math.abs(Math.sin(Math.atan2(dy, dx) - a.dir)) + 110 : 0;
+        const d = Math.sqrt(dx * dx + dy * dy) || 1; if (a.side !== b.side && d > 260 + (width(a) + width(b)) * .43) continue;
+        const gp = a.side !== b.side ? gap(a, b) : 0, need = a.side === b.side ? (width(a) + width(b)) * .3 * Math.abs(Math.sin(Math.atan2(dy, dx) - a.dir)) + 110 : 0;
         if (a.side !== b.side) { if ((gp < 150 || gp < 240 && a.st === 'melee' && b.st === 'melee') && a.st !== 'rout' && b.st !== 'rout') melee(G, a, b, dt); else if (gp < 150) hurt(G, a.st === 'rout' ? a : b, 6 * dt, null, .5); }
         else if (d < need && !a.moving && !b.moving && a.st !== 'rout' && b.st !== 'rout') { const f = Math.min(.2, (need - d) / d * .05) * dt; a.x -= dx * f; a.y -= dy * f; b.x += dx * f; b.y += dy * f; }
       }
@@ -330,7 +352,7 @@
         volley(G, u);
         const quiet = G.t - u.hit;
         const top = 100 - 45 * (1 - u.men / u.max);
-        if (u.st === 'rout') { if (quiet > 8 && u.near > 1300) u.morale += 1.1 * u.q * fx(u, 'rl'); if (u.morale > 42) { u.st = 'idle'; u.order = null; if (u.side === G.player) log(G, cap(label(u)) + pl(u, ' se rallie', ' se rallient'), 'info', u); } }
+        if (u.st === 'rout') { if (quiet > 8 && u.near > 1300) u.morale += 1.1 * u.q * fx(u, 'rl'); if (u.morale > 42) { u.st = 'idle'; u.order = null; if (u.side === G.player && u.sk == null && dit(G, u, 'l', 45)) log(G, cap(label(u)) + pl(u, ' se rallie', ' se rallient'), 'info', u); } }
         else if (quiet > 3) u.morale += .45 * u.q * fx(u, 'rl'); else u.morale += .12 * u.q * fx(u, 'rl');
         u.morale = Math.min(top, u.morale);
         const g = led(G, u);
@@ -375,7 +397,7 @@
       } else {
         if (e.st === 'gone' || (e.st === 'rout' && d > 900)) { u.order = null; return; }
         if (d < 60) { if (!known) u.order = null; return; }
-        if (u.morale < 28 && !u.order.hit) { u.order = null; log(G, 'La charge ' + of(u) + ' se brise sous le feu', u.side, u); return; }
+        if (u.morale < 28 && !u.order.hit) { u.order = null; if (dit(G, u, 'b', 15)) log(G, 'La charge ' + of(u) + ' se brise sous le feu', u.side, u); return; }
         if (d < SPRINT[u.type] && u.wind > 5) { sp *= 1.9; u.wind -= (u.type === 'cav' ? 3.2 : 5) * fx(u, 'wd') * dt; } else if (u.type === 'inf') sp *= 1.25;
       }
     }
@@ -465,17 +487,21 @@
   // ---------- Intelligence artificielle ----------
   const POS = id => { const v = VILLAGES.find(q => q.id === id); return [v.x, v.y]; };
   // Objectif d'une unité : [x, y, offensif]. u.g.a = villages à prendre dans l'ordre, u.g.t = heure de départ, u.g.h = position à rejoindre.
-  function goalFor(G, u) {
-    if (SC.goal) return SC.goal(G, u, POS);
-    const own = id => G.vps.find(v => v.id === id).owner, g = u.g || {}, home = g.h || [u.hx, u.hy];
-    const off = ((u.id * 7) % 5 - 2) * 170, gun = u.type === 'art' || u.type === 'mit';
+  function goalFor(G, u) { // la brigade a un objectif, chaque bataillon y garde sa place
+    const g = goal0(G, u); if (!g || !u.bt) return g; const dx = g[0] - u.bx, dy = g[1] - u.by, a = Math.hypot(dx, dy) > 400 ? Math.atan2(dy, dx) : SC.face ? SC.face[u.side] : u.side === 'F' ? Math.PI : 0;
+    return [clamp(g[0] - Math.sin(a) * u.px - Math.cos(a) * u.py, 60, W - 60), clamp(g[1] + Math.cos(a) * u.px - Math.sin(a) * u.py, 60, H - 60), g[2]];
+  }
+  function goal0(G, u) {
+    if (SC.goal) return SC.goal(G, u, POS); const ib = u.bi != null ? u.bi : u.id, hx = u.bx != null ? u.bx : u.hx, hy = u.by != null ? u.by : u.hy;
+    const own = id => G.vps.find(v => v.id === id).owner, g = u.g || {}, home = g.h || [hx, hy];
+    const off = ((ib * 7) % 5 - 2) * 170, gun = u.type === 'art' || u.type === 'mit';
     if (g.a && G.t >= (g.t || 0)) {
-      const id = g.a.find(v => own(v) !== u.side), p = POS(id || g.a[g.a.length - 1]), dx = p[0] - u.hx, dy = p[1] - u.hy, d = Math.hypot(dx, dy) || 1;
+      const id = g.a.find(v => own(v) !== u.side), p = POS(id || g.a[g.a.length - 1]), dx = p[0] - hx, dy = p[1] - hy, d = Math.hypot(dx, dy) || 1;
       const back = gun ? (u.type === 'mit' ? 1000 : u.side === 'P' ? 2000 : 1600) : u.type === 'cav' ? 1900 : 0, b = Math.min(back, d * .9);
       return [p[0] - dx / d * b - dy / d * off, p[1] - dy / d * b + dx / d * off, id && !back ? 1 : 0];
     }
-    if (u.type === 'inf' && u.id % 2 && !g.fix) { // contre-attaque locale sur un village perdu
-      for (const v of G.vps) if (v.owner !== u.side && v.first === u.side) { const p = POS(v.id); if (Math.hypot(p[0] - u.hx, p[1] - u.hy) < 2300) return [p[0], p[1], 1]; }
+    if (u.type === 'inf' && ib % 2 && !g.fix) { // contre-attaque locale sur un village perdu
+      for (const v of G.vps) if (v.owner !== u.side && v.first === u.side) { const p = POS(v.id); if (Math.hypot(p[0] - hx, p[1] - hy) < 2300) return [p[0], p[1], 1]; }
     }
     return [home[0], home[1], 0];
   }
@@ -502,7 +528,7 @@
             if (e.side === u.side || !act(e) || e.type === 'gen' || e.st === 'rout' || !(e.seen > G.t - 5)) continue;
             const d = dist(u, e); if (d > 2300) continue;
             let s = e.type === 'art' || e.type === 'mit' ? 2.2 : e.type === 'cav' ? 1.5 * u.men / e.men : e.morale < 42 ? 2.2 : .35;
-            let guard = 0; for (const o of G.units) if (o.side === e.side && o !== e && act(o) && o.type === 'inf' && o.morale > 45 && dist(o, e) < 700) guard++;
+            let guard = 0; for (const o of G.units) if (o.side === e.side && o !== e && act(o) && o.type === 'inf' && o.morale > 45 && dist(o, e) < 700) guard += Math.min(1, o.men / 2800);
             s *= 1 - Math.min(.9, guard * .32); s *= 1 - d / 5000; if (s > bs) { bs = s; b = e; }
           }
           if (b && bs > 1.05) { issue(G, u, { k: 'charge', id: b.id }); u.cd = G.t + 100; continue; }
@@ -525,7 +551,7 @@
         else if (Math.hypot(fx - u.x, fy - u.y) > 260) issue(G, u, { k: 'move', path: [[clamp(fx, 60, W - 60), clamp(fy, 60, H - 60)]] });
         continue;
       }
-      if (cd < 1500 && u.morale > 60 && u.men > 2500 && !G.units.some(k => k.sk === u.id && act(k)) && !(u.skT > G.t)) { u.skT = G.t + 180; if (rnd(G) < .5) detach(G, u); }
+      if (cd < 1500 && u.morale > 60 && (u.bt ? u.pi === 0 && canSk(u) : u.men > 2500) && !G.units.some(k => k.sk === u.id && act(k)) && !(u.skT > G.t)) { u.skT = G.t + 180; if (rnd(G) < .5) detach(G, u); }
       // un ennemi déborde le flanc : on lui fait face
       if (u.flk > G.t - 4 && close && cd < 900 && u.order && u.order.k === 'move') { issue(G, u, { k: 'halt' }); continue; }
       const R = range(u);
@@ -543,7 +569,7 @@
   }
 
   const API = {
-    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, detach, rejoin, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
+    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, detach, canSk, soeurs, rejoin, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
     get SC() { return SC; }, get START() { return START; }, get END() { return END; }, get VILLAGES() { return VILLAGES; }, get WOODS() { return WOODS; }, get ROADS() { return ROADS; }, get RAVINES() { return RAVINES; }, get RIVERS() { return RIVERS; }, get CORPS() { return CORPS; }
   };
   if (typeof module !== 'undefined') module.exports = API; else root.MLT = API;

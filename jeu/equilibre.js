@@ -7,9 +7,9 @@
   'use strict';
   const node = typeof module !== 'undefined', B = node ? require('./missions.js') : root.BATAILLES;
   const T = {
-    sarr: [-.45], wiss: [1.04, 1.25], froe: [.73, 1.05], spic: [.82, 1.05], born: [.5], mars: [.2], hube: [.77, 1.05], priv: [.78, 1.08], beau: [.52, 1.15], nois: [-.37],
-    seda: [1.1, 1.12], chau: [.89, 1.12], bour: [.88, 1.1], coul: [-.52, .95], vbre: [.06], bean: [-.08], cham: [.36], vlpn: [-.65, .92], loig: [.03], josn: [.7],
-    nuit: [-.02], bapa: [-.36], vers: [.52], mans: [.67, 1.03], heri: [-.35], buze: [-.64, .93]
+    sarr: [-0.45], wiss: [0.82, 1.25], froe: [0.58, 1.05], spic: [0.8, 1.05], born: [0.56], mars: [0.14], hube: [0.62, 1.05], priv: [0.5, 1.08], beau: [0.5, 1.15], nois: [-0.57],
+    seda: [0.96, 1.12], chau: [-0.23, 1.12], bour: [0.66, 1.1], coul: [-0.46, .95], vbre: [0.34], bean: [-0.23], cham: [0.09], vlpn: [-0.76, .92], loig: [0], josn: [0.86],
+    nuit: [-0.16], bapa: [-0.52], vers: [0.19], mans: [0.98, 1.03], heri: [-0.43], buze: [-0.36, .93]
   };
   const PLAN = {
     beau: { 'De Fontanges': { h: [8350, 3500] }, 'Abbatucci': { h: [7750, 1500] } }, // le 5e corps se replie sur Mouzon

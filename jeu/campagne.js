@@ -82,24 +82,32 @@
     C.mat += m; C.off += f; C.dep = m || f ? { m, f } : null;
   }
   function settle(b, w, F, P, G, skipped) { // skipped : mission laissée à l'histoire
-    const me = C.player, ai = other(me), g = GAIN[b], big = grand(b), out = { b, w, F, P, l: [], o: [] }; C.res[b] = { w, F, P, played: !!G, skipped: !!skipped };
+    const me = C.player, ai = other(me), big = grand(b), out = { b, w, F, P, l: [], o: [] }; C.res[b] = { w, F, P, played: !!G, skipped: !!skipped };
     if (skipped) { C.will[w === 'P' ? 'F' : 'P'] -= w === 'N' ? 0 : 2; return out; }
     C.loss.F += F; C.loss.P += P;
-    if (G) for (const u of G.units) {
-      if (u.type === 'gen' || u.sk != null) continue; const k = key(u.side, u.name), o = { ...rec(u.side, u.name) }, m = [u, ...G.units.filter(q => q.sk === u.id && !q.merged)];
-      const left = m.reduce((a, q) => a + q.men, 0) / Math.max(1, m.reduce((a, q) => a + q.max, 0)), kill = m.reduce((a, q) => a + (q.kills || 0), 0);
-      if (u.st === 'off') continue; const mine = u.side === me, f = mine ? ARS.effets(me, u, o, C) : {}, part = kill / (u.type === 'inf' ? u.max : u.max * 3);
-      o.r = clamp(clamp(o.r, .3, 1) * (left + (f.am || 0) * (1 - left)), .3, 1); o.xp = clamp(o.xp + (.25 + 1.6 * part) * (f.xpt || 1), 0, 3); if (mine) promo(o, u.name, 30 + Math.min(130, 120 * part) + (w === me ? 15 : 0), Math.max(0, 1 - left - .25) * .6 + (u.st === 'gone' ? .25 : 0), out); C.units[k] = o;
+    if (G) {
+      const B = new Map(); for (const u of G.units) if (u.type !== 'gen' && !u.merged && u.st !== 'off') { const k = key(u.side, u.name); B.has(k) ? B.get(k).push(u) : B.set(k, [u]); } // les bataillons d'une brigade comptent ensemble
+      for (const [k, m] of B) {
+        const u = m[0], o = { ...rec(u.side, u.name) }, tot = m.reduce((a, q) => a + q.max, 0), left = m.reduce((a, q) => a + q.men, 0) / Math.max(1, tot), kill = G.units.filter(q => q.side === u.side && q.name === u.name && q.type !== 'gen').reduce((a, q) => a + (q.kills || 0), 0);
+        const mine = u.side === me, f = mine ? ARS.effets(me, u, o, C) : {}, part = kill / (u.type === 'inf' ? tot : tot * 3), pris = m.filter(q => q.st === 'gone').length / m.length;
+        o.r = clamp(clamp(o.r, .3, 1) * (left + (f.am || 0) * (1 - left)), .3, 1); o.xp = clamp(o.xp + (.25 + 1.6 * part) * (f.xpt || 1), 0, 3); if (mine) promo(o, u.name, 30 + Math.min(130, 120 * part) + (w === me ? 15 : 0), Math.max(0, 1 - left - .25) * .6 + pris * .25, out); C.units[k] = o;
+      }
     } else for (const s of ['F', 'P']) {
       const us = SC(b).oob.filter(o => o[0] === s), tot = us.reduce((a, o) => a + o[4], 0), f = clamp(1 - (s === 'F' ? F : P) / tot, .4, 1);
       for (const o of us) { const r = { ...rec(s, o[3]) }; r.r = clamp(clamp(r.r, .3, 1) * f, .3, 1); r.xp = Math.min(3, r.xp + .3); if (s === me) promo(r, o[3], 30, 0, out); C.units[key(s, o[3])] = r; }
     }
     const p = W(b); if (w === 'P') { C.will.F -= p; C.will.P += p * .3; } else if (w === 'F') { C.will.P -= p * 1.6; C.will.F += p * .6; } else { C.will.F -= p * .4; C.will.P -= p * .4; } for (const s of ['F', 'P']) C.will[s] = clamp(C.will[s], 0, 100);
     for (const k in C.units) if (k[0] === ai) C.units[k].r = Math.min(1, C.units[k].r + (1 - C.units[k].r) * .6); // l'adversaire comble plus de la moitié de ses pertes
-    const good = w === me, draw = w === 'N', f = good ? 1 : draw ? .5 : .2, [gr, gm, go] = big ? [4500, 4, 2] : g, back = Math.round((me === 'F' ? F * .15 : P * .35) / 50) * 50;
-    const R = Math.round(gr * f * ARS.gen(C, 'rec') / 50) * 50, m = Math.round(gm * f) + ARS.gen(C, 'mat'), o = good ? go : 0, { pol, sci } = lot(b, good ? 0 : draw ? 1 : 2); let dr = b === 'buze' && good ? 20 : big ? (good ? 14 : draw ? -2 : -7) : good ? 7 : draw ? 0 : -3; if (dr < 0) dr = Math.round(dr * ARS.gen(C, 'def'));
+    const good = w === me, draw = w === 'N', back = Math.round((me === 'F' ? F * .15 : P * .35) / 50) * 50;
+    const { rec: R, mat: m, off: o, pol, sci } = gain(b, good ? 0 : draw ? 1 : 2); let dr = b === 'buze' && good ? 20 : big ? (good ? 14 : draw ? -2 : -7) : good ? 7 : draw ? 0 : -3; if (dr < 0) dr = Math.round(dr * ARS.gen(C, 'def'));
     C.rec += R + back; C.mat += m; C.off += o; C.pol += pol; C.sci += sci; const r0 = C.rep; C.rep = clamp(C.rep + dr, 0, 100);
     out.l = dr ? [`<b>${dr > 0 ? '+' : '−'}${Math.abs(C.rep - r0)}</b> réputation`] : []; if (R + back) out.l.push(`<b>+${nf(R + back)}</b> recrues`); if (m) out.l.push(`<b>+${m}</b> matériel`); if (o) out.l.push(`<b>+${o}</b> ${o > 1 ? 'officiers' : 'officier'}`); if (pol) out.l.push(`<b>+${pol}</b> politique`); if (sci) out.l.push(`<b>+${sci}</b> ${sci > 1 ? 'études' : 'étude'}`); return out;
+  }
+  // en facile : 7 points de chaque sorte au départ, puis des gains bien plus rapides, même sans gagner
+  const facile = () => C.level === 0, DEP = { mat: [7, 3], off: [7, 2], pol: [7, 2], sci: [7, 2], rec: [7000, 2000] }, coup = c => { if (c && c.level === 0 && !c.f7) { c.f7 = 1; for (const k in DEP) c[k] += DEP[k][0] - DEP[k][1]; } return c; };
+  function gain(b, i) { // recrues, matériel, officiers, politique et études ; i : 0 victoire, 1 indécis, 2 défaite
+    const f = [1, .5, .2][i], F = facile(), [r, m, o] = grand(b) ? [4500, 4, 2] : GAIN[b], q = lot(b, i), z = b === 'buze', k = (v, x, min) => F && !z ? Math.max(v * x, min[i]) : v;
+    return { rec: Math.round(r * f * ARS.gen(C, 'rec') * (F ? 2 : 1) / 50) * 50, mat: k(Math.round(m * f), 3, [6, 4, 2]) + ARS.gen(C, 'mat'), off: k(i ? 0 : o, 2, [2, 1, 1]), pol: k(q.pol, 3, [3, 2, 1]), sci: k(q.sci, 3, [4, 3, 2]) };
   }
   const lot = (b, i) => { if (b === 'buze') return { pol: 0, sci: 0 }; const q = ARS.butin(grand(b), i); if (grand(b)) q.sci += ARS.gen(C, 'sci'); return q; };
   function chapitre() { C.ch++; C.infl = C.rep >= 60 ? 1 : 0; C.pol += C.infl; depot(); }
@@ -107,8 +115,8 @@
   const ended = () => C.rep <= 0 || C.ch >= CH.length;
   function store() { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (_) { } }
   function up(c) { // reprend une campagne commencée avec l'ancienne carte
-    if (!c) return c; if (c.v === 2) return ars(c); if (c.v !== 1) return null; const n = { v: 2, player: c.player, level: c.level, ch: 0, res: c.res || {}, units: c.units || {}, will: c.will, loss: c.loss, rec: c.rec, mat: c.mat, off: c.off, rep: 50, seen: -1, cur: null };
-    while (n.ch < CH.length - 1 && CH[n.ch].g && n.res[CH[n.ch].g]) n.ch++; return ars(n);
+    if (!c) return c; if (c.v === 2) return coup(ars(c)); if (c.v !== 1) return null; const n = { v: 2, player: c.player, level: c.level, ch: 0, res: c.res || {}, units: c.units || {}, will: c.will, loss: c.loss, rec: c.rec, mat: c.mat, off: c.off, rep: 50, seen: -1, cur: null };
+    while (n.ch < CH.length - 1 && CH[n.ch].g && n.res[CH[n.ch].g]) n.ch++; return coup(ars(n));
   }
   function ars(c) { // campagne commencée avant l'arsenal : le matériel déjà dépensé est rendu, les officiers nommés deviennent expérimentés
     if (c.tech) return c; c.tech = []; c.app = []; c.renf = []; c.pol = 2 + 2 * c.ch; c.sci = 2 + 2 * c.ch;
@@ -198,7 +206,7 @@
   cv.addEventListener('pointermove', e => { const o = Pt.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; moved += Math.hypot(n[0] - o[0], n[1] - o[1]); Pt.set(e.pointerId, n); if (Pt.size === 1 && moved > 8) { goal.x -= (n[0] - o[0]) / cam.z; goal.y -= (n[1] - o[1]) / cam.z; lim(); cam.x = goal.x; cam.y = goal.y; } else if (Pt.size === 2) { const [a, b] = [...Pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) { goal.z *= d / pin; lim(); cam.z = goal.z; } pin = d; } });
   cv.addEventListener('pointerup', e => { if (Pt.size === 1 && moved < 9) { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, s = spots.filter(s => s.a).map(s => [Math.hypot(s.X - x, s.Y + 8 - y) - s.r, s]).sort((a, b) => a[0] - b[0])[0]; pick(s && s[0] < 22 ? s[1].b : null); } Pt.delete(e.pointerId); pin = 0; }); cv.addEventListener('pointercancel', e => { Pt.delete(e.pointerId); pin = 0; });
   cv.addEventListener('wheel', e => { e.preventDefault(); goal.z *= Math.exp(-e.deltaY * .0015); lim(); }, { passive: false });
-  function focus() { const c = $('wcard'), wide = innerWidth >= 900 || innerHeight <= 520; inset = wide ? 0 : c.offsetHeight; top = document.querySelector('#world header').offsetHeight; const L = (sel ? [sel] : list()).map(b => px(...POS[b])), a = L.map(p => p[0]), b = L.map(p => p[1]), w = Math.max(...a) - Math.min(...a), h = Math.max(...b) - Math.min(...b); goal.z = clamp(Math.min((vw - 150) / (w || 1), (vh - inset - top - 135) / (h || 1)), .6, sel ? Math.max(2.6, Math.min(cam.z, 3.6)) : 3.3); goal.x = (Math.max(...a) + Math.min(...a)) / 2; goal.y = (Math.max(...b) + Math.min(...b)) / 2 - 12 / goal.z; lim(); }
+  function focus() { const c = $('wcard'), wide = innerWidth >= 900 || innerHeight <= 520; inset = wide ? 0 : c.offsetHeight + $('wnav').offsetHeight; top = document.querySelector('#world header').offsetHeight; const L = (sel ? [sel] : list()).map(b => px(...POS[b])), a = L.map(p => p[0]), b = L.map(p => p[1]), w = Math.max(...a) - Math.min(...a), h = Math.max(...b) - Math.min(...b); goal.z = clamp(Math.min((vw - 150) / (w || 1), (vh - inset - top - 135) / (h || 1)), .6, sel ? Math.max(2.6, Math.min(cam.z, 3.6)) : 3.3); goal.x = (Math.max(...a) + Math.min(...a)) / 2; goal.y = (Math.max(...b) + Math.min(...b)) / 2 - 12 / goal.z; lim(); }
 
   // ---------- Écran ----------
   const stars = x => '★'.repeat(Math.floor(x + .01)) + '☆'.repeat(3 - Math.floor(x + .01));
@@ -209,26 +217,29 @@
   }
   const hide = () => { on = false; };
   function dispatch() { const c = ch(); C.seen = C.ch; store(); GAME.sheet(`<div class="dep"><small>Dépêche du ${c.d}</small><h2>${c.n[0]}</h2><p>${c.n[1]()}</p></div>${C.infl ? '<p>Ta réputation t’ouvre des portes : <b>+1</b> point politique.</p>' : ''}${C.dep ? `<p>Des brigades quittent la campagne. Tu récupères ${[C.dep.m && `<b>${C.dep.m}</b> matériel`, C.dep.f && `<b>${C.dep.f}</b> ${C.dep.f > 1 ? 'officiers' : 'officier'}`].filter(Boolean).join(' et ')}.</p>` : ''}<p><b>${c.t}</b> : ${c.m.length > 1 ? c.m.length + ' missions s’ouvrent' : 'une mission s’ouvre'} sur la carte.${c.g ? ` Chacune prépare la grande bataille du chapitre, ${SC(c.g).name}.` : ' Ensuite viendra l’armistice.'}</p><div class="btns"><button class="go" data-go="1">Voir la carte</button></div>`); }
-  function after() { const o = notes, sc = SC(o.b), me = o.w === C.player, t = fxText(o.b, o.w); notes = null; GAME.sheet(`${art(o.b)}<h2>${sc.name} : ${o.w === 'N' ? 'indécis' : me ? 'victoire' : 'défaite'}</h2><div class="res">${o.l.map(x => `<span>${x}</span>`).join('')}</div>${t && o.w !== 'N' ? `<p>Conséquence : ${t}.</p>` : ''}${o.o && o.o.length ? `<h3>Tes officiers</h3><ul class="ofl">${o.o.slice(0, 6).join('')}${o.o.length > 6 ? `<li>Et ${o.o.length - 6} ${o.o.length > 7 ? 'autres' : 'autre'}.</li>` : ''}</ul>` : ''}<p>${C.rep <= 0 ? 'Ta réputation est ruinée. Le ministère te retire ton commandement.' : C.rep < 25 ? 'Attention : à zéro de réputation, tu perds ton commandement.' : 'Les recrues attendent au camp. Complète tes unités avant le prochain combat.'}</p><div class="btns"><button data-army="1">Mon armée</button><button class="go" data-go="1">Suite</button></div>`); }
+  function after() { const o = notes, sc = SC(o.b), me = o.w === C.player, t = fxText(o.b, o.w); notes = null; GAME.sheet(`${art(o.b)}<h2>${sc.name} : ${o.w === 'N' ? 'indécis' : me ? 'victoire' : 'défaite'}</h2><div class="res">${o.l.map(x => `<span>${x}</span>`).join('')}</div>${t && o.w !== 'N' ? `<p>Conséquence : ${t}.</p>` : ''}${o.o && o.o.length ? `<h3>Tes officiers</h3><ul class="ofl">${o.o.slice(0, 6).join('')}${o.o.length > 6 ? `<li>Et ${o.o.length - 6} ${o.o.length > 7 ? 'autres' : 'autre'}.</li>` : ''}</ul>` : ''}<p>${C.rep <= 0 ? 'Ta réputation est ruinée. Le ministère te retire ton commandement.' : C.rep < 25 ? 'Attention : à zéro de réputation, tu perds ton commandement.' : 'Les recrues attendent au camp. Complète tes unités avant le prochain combat.'}</p><div class="btns"><button data-army="army">Mon armée</button><button data-army="armes">Armes</button><button class="go" data-go="1">Suite</button></div>`); }
   function pick(b) { if (ended()) return; sel = b && open(b) ? b : null; if (b && !open(b)) { const r = C.res[b]; GAME.sheet(`${art(b)}<h2>${SC(b).name}</h2><p>${SC(b).ends[r.w][1]}</p><p>Pertes : ${nf(r.F)} Français et ${nf(r.P)} Allemands.</p><div class="btns"><button class="go" data-close>Fermer</button></div>`); } panel(); focus(); $('wcard').scrollTop = 0; }
   const men = (b, s) => { const e = effects(b); return [...SC(b).oob, ...e.add].filter(o => o[0] === s).reduce((a, o) => a + o[4] * clamp(rec(s, o[3]).r, .3, 1) * e.men[s], 0); };
   const avoir = () => [[Math.round(C.rep), 'réputation'], [nf(C.rec), 'recrues'], [C.mat, 'matériel'], [C.off, C.off > 1 ? 'officiers' : 'officier'], [C.pol, 'politique'], [C.sci, C.sci > 1 ? 'études' : 'étude']].map(([v, n]) => `<span><b>${v}</b>${n}</span>`).join('');
-  const camp3 = () => `<button data-w="army">Mon armée<small>${dons() ? dons() + (dons() > 1 ? ' dons à choisir' : ' don à choisir') : nf(C.rec) + ' recrues'}</small></button><button data-w="tec">Technologies<small>${C.sci} ${C.sci > 1 ? 'études' : 'étude'}</small></button><button data-w="pol">Politique<small>${C.pol} ${C.pol > 1 ? 'points' : 'point'}</small></button>`;
+  // les quatre entrées du camp, toujours sous le pouce : sur la carte, devant une mission et dans le camp
+  const NAV = [['army', 'Armée', '<path d="M4 3h16v10c0 5-4 7-8 9-4-2-8-4-8-9z"/><path d="M7 15L17 6"/>'], ['armes', 'Armes', '<path d="M4 20l5-5M8 16L20 4M13 11l2 3M20 4v3"/><path d="M4 4l16 16"/>'], ['tec', 'Techno', '<path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zM12 5v15"/>'], ['pol', 'Politique', '<path d="M3 9l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>']];
+  const alerte = k => k === 'army' ? dons() : k === 'tec' ? ARS.TECHS.filter(t => etat(t) === 'pos' && C.sci >= t.c).length : k === 'pol' ? ARS.APPUIS.filter(a => !C.app.includes(a.id) && C.pol >= a.c).length + ARS.RENFORTS[C.player].filter(q => !C.renf.includes(q.n) && !(q.ch > C.ch) && C.pol >= q.c).length : 0;
+  const nav = (at, cur) => NAV.map(([k, n, p]) => { const w = alerte(k); return `<button data-${at}="${k}" class="${cur === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}${w ? `<i aria-label="${w} à voir">${w}</i>` : ''}</button>`; }).join('');
   const dons = () => roster().filter(u => ARS.attente(rec(C.player, u.name).o || neuf()) > 0).length;
   function panel() {
-    const c = ch(), me = C.player; $('wdate').textContent = ended() && C.rep > 0 ? '28 janvier 1871' : sel ? SC(sel).date : c.d; $('wres').innerHTML = avoir();
+    const c = ch(), me = C.player; $('wdate').textContent = ended() && C.rep > 0 ? '28 janvier 1871' : sel ? SC(sel).date : c.d; $('wres').innerHTML = avoir(); $('wnav').innerHTML = nav('w', ''); $('wnav').hidden = ended();
     document.body.classList.toggle('sel', !!sel); if (ended()) return finale(); const left = c.m.filter(open).length;
-    if (!sel) { $('wcard').innerHTML = `<small>Chapitre ${C.ch + 1} sur ${CH.length}</small><h2>${c.t}</h2><div class="ml">${list().map(b => `<button data-pick="${b}" class="${grand(b) ? 'gr' : ''} ${open(b) ? '' : 'ok'}"><b>${SC(b).name}</b><small>${open(b) ? (grand(b) ? 'Grande bataille' : 'Mission') + ', ' + SC(b).date.replace(/ 187\d/, '') : C.res[b].w === 'N' ? 'Indécis' : C.res[b].w === me ? 'Victoire' : 'Défaite'}</small></button>`).join('')}</div><div class="btns">${camp3()}${c.g ? '' : '<button data-w="end">Attendre l’armistice</button>'}</div>`; return; }
+    if (!sel) { $('wcard').innerHTML = `<small>Chapitre ${C.ch + 1} sur ${CH.length}</small><h2>${c.t}</h2><div class="ml">${list().map(b => `<button data-pick="${b}" class="${grand(b) ? 'gr' : ''} ${open(b) ? '' : 'ok'}"><b>${SC(b).name}</b><small>${open(b) ? (grand(b) ? 'Grande bataille' : 'Mission') + ', ' + SC(b).date.replace(/ 187\d/, '') : C.res[b].w === 'N' ? 'Indécis' : C.res[b].w === me ? 'Victoire' : 'Défaite'}</small></button>`).join('')}</div><div class="btns">${c.g ? '' : '<button data-w="end">Attendre l’armistice</button>'}</div>`; return; }
     const sc = SC(sel), e = effects(sel), G = GAIN[sel], s = GAME.saved(), re = s && s.G.camp != null && C.cur === sel, big = grand(sel), t = !big && fxText(sel, me);
     $('wcard').innerHTML = `${art(sel)}<button class="x" data-w="back" aria-label="Fermer">×</button><small>${big ? 'Grande bataille' : 'Mission'}, ${sc.date}</small><h2>${sc.name}</h2><p>${sc.ctx || ''}</p>
       <div class="fo"><span class="F"><b>${nf(Math.round(men(sel, 'F') / 100) * 100)}</b> Français</span><span class="P"><b>${nf(Math.round(men(sel, 'P') / 100) * 100)}</b> Allemands</span></div>
       <p><b>Objectif :</b> ${sc.goals[me]}</p>${e.n.length ? '<ul>' + e.n.map(([k, x]) => `<li class="${k === me ? 'up' : 'dn'}">${x}</li>`).join('') + '</ul>' : ''}
       ${issues(sel, G, big)}${t ? `<p><b>Avantage :</b> ${t}.</p>` : ''}${big && left ? `<p class="wa">${left > 1 ? left + ' missions restent ouvertes. Elles disparaîtront' : 'Une mission reste ouverte. Elle disparaîtra'} si tu livres cette bataille.</p>` : ''}
-      <div class="btns"><button class="go" data-w="${re ? 'resume' : 'fight'}">${re ? 'Reprendre la bataille' : 'Livrer bataille'}</button>${camp3()}${big ? '<button data-w="hist">Suivre l’histoire<small>sans combattre</small></button>' : ''}</div>`;
+      <div class="btns"><button class="go" data-w="${re ? 'resume' : 'fight'}">${re ? 'Reprendre la bataille' : 'Livrer bataille'}</button>${big ? '<button data-w="hist">Suivre l’histoire<small>sans combattre</small></button>' : ''}</div>`;
   }
   function issues(b, G, big) { // ce que rapporte chaque issue, sur trois colonnes
-    const [r, m, o] = big ? [4500, 4, 2] : G, u = b === 'buze' ? 20 : big ? 14 : 7, L = [['Victoire', 1, u], ['Indécis', .5, big ? -2 : 0], ['Défaite', .2, big ? -7 : -3]]; for (const l of L) if (l[2] < 0) l[2] = Math.round(l[2] * ARS.gen(C, 'def'));
-    return `<div class="iss">${L.map(([n, f, d], i) => `<div><b>${n}</b><span>${nf(Math.round(r * f * ARS.gen(C, 'rec') / 50) * 50)}<small>recrues</small></span><span>${Math.round(m * f) + ARS.gen(C, 'mat')}<small>matériel</small></span><span>${f === 1 ? o : 0}<small>officiers</small></span>${b === 'buze' ? '' : `<span>${lot(b, i).pol}<small>politique</small></span><span>${lot(b, i).sci}<small>études</small></span>`}<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}<small>réputation</small></span></div>`).join('')}</div>`;
+    const u = b === 'buze' ? 20 : big ? 14 : 7, L = [['Victoire', 1, u], ['Indécis', .5, big ? -2 : 0], ['Défaite', .2, big ? -7 : -3]]; for (const l of L) if (l[2] < 0) l[2] = Math.round(l[2] * ARS.gen(C, 'def'));
+    return `<div class="iss">${L.map(([n, f, d], i) => `<div><b>${n}</b><span>${nf(gain(b, i).rec)}<small>recrues</small></span><span>${gain(b, i).mat}<small>matériel</small></span><span>${gain(b, i).off}<small>officiers</small></span>${b === 'buze' ? '' : `<span>${gain(b, i).pol}<small>politique</small></span><span>${gain(b, i).sci}<small>études</small></span>`}<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}<small>réputation</small></span></div>`).join('')}</div>`;
   }
   function finale() {
     const f = C.will.F, p = C.will.P, w = f <= 0 ? 'P' : p <= 0 ? 'F' : f > p + 12 ? 'F' : f < 25 || p > f + 12 ? 'P' : 'N', me = w === C.player; let h;
@@ -237,16 +248,16 @@
     const R = Object.values(C.res).filter(r => !r.skipped); $('wcard').innerHTML = h + `<p>${R.filter(r => r.w === C.player).length} victoires en ${R.length} combats. Pertes : ${nf(C.loss.F)} Français et ${nf(C.loss.P)} Allemands.</p><div class="btns"><button class="go" data-w="home">Nouvelle campagne</button></div>`;
   }
   const finish = o => { C.cur = null; next(o.b); store(); notes = o; const k = C.seen < C.ch; show(k); };
-  $('wcard').onclick = e => {
+  $('wcard').onclick = $('wnav').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; if (b.dataset.pick) return pick(b.dataset.pick); const a = b.dataset.w;
-    if (a === 'back') pick(null); if (a === 'army' || a === 'tec' || a === 'pol') { vue.v = a; vue.u = null; army(); } if (a === 'end') { const m = ch().m.find(open); if (m) { const h = SC(m).hist; settle(m, h.w, h.F, h.P, null, true); } chapitre(); store(); show(); }
+    if (a === 'back') pick(null); if (NAV.some(n => n[0] === a)) { vue.v = a; vue.u = null; army(); } if (a === 'end') { const m = ch().m.find(open); if (m) { const h = SC(m).hist; settle(m, h.w, h.F, h.P, null, true); } chapitre(); store(); show(); }
     if (a === 'fight') { hide(); C.cur = sel; store(); GAME.play(sel, C.player, C.level, modFor(sel), Object.values(C.res).filter(r => r.played).length); } if (a === 'resume') { hide(); GAME.resume(); }
     if (a === 'hist') { const sc = SC(sel); GAME.sheet(`<h2>Laisser l’histoire décider ?</h2><p>${sc.name} se terminera comme le ${sc.date} : ${sc.hist.w === 'F' ? 'victoire française' : sc.hist.w === 'P' ? 'victoire allemande' : 'combat indécis'}, environ ${nf(sc.hist.F)} pertes françaises et ${nf(sc.hist.P)} allemandes.</p><div class="btns"><button data-h="1" class="go">Oui, avancer</button><button data-close>Non</button></div>`); }
     if (a === 'home') { try { localStorage.removeItem(KEY); } catch (_) { } C = null; hide(); GAME.menu(); }
   };
-  $('wmenu').onclick = () => GAME.sheet('<h2>La guerre de 1870</h2><p>Touche un médaillon sur la carte pour voir une mission. Les missions rapportent des renforts et préparent la grande bataille du chapitre, le médaillon rouge.</p><p>Ta réputation monte avec les victoires et baisse avec les défaites. À 60 ou plus, elle rapporte un point politique par chapitre. À zéro, tu perds ton commandement.</p><p><b>Mon armée :</b> choisis l’arme et le matériel de chaque brigade, et les dons de son chef. <b>Technologies :</b> les études débloquent de nouvelles armes. <b>Politique :</b> les points gagnés au combat achètent appuis, renforts et faveurs.</p><p>La partie est enregistrée sur cet appareil à chaque étape.</p><div class="btns"><button data-close class="go">Continuer</button><button data-home="1">Accueil</button></div>');
+  $('wmenu').onclick = () => GAME.sheet('<h2>La guerre de 1870</h2><p>Touche un médaillon sur la carte pour voir une mission. Les missions rapportent des renforts et préparent la grande bataille du chapitre, le médaillon rouge.</p><p>Ta réputation monte avec les victoires et baisse avec les défaites. À 60 ou plus, elle rapporte un point politique par chapitre. À zéro, tu perds ton commandement.</p><p>Les quatre boutons du bas restent toujours là. <b>Armée :</b> recrues, chefs et réglages de chaque brigade. <b>Armes :</b> donne une arme à toute l’armée d’un geste, ou brigade par brigade. <b>Techno :</b> les études débloquent de nouvelles armes. <b>Politique :</b> les points gagnés au combat achètent appuis, renforts et faveurs.</p><p>La partie est enregistrée sur cet appareil à chaque étape.</p><div class="btns"><button data-close class="go">Continuer</button><button data-home="1">Accueil</button></div>' + (facile() ? '<p>Difficulté : <b>facile</b>.</p>' : '<div class="btns"><button data-facile="1">Passer cette campagne en facile<small>points offerts tout de suite, gains bien plus rapides</small></button></div>'));
   // ---------- Le camp : armée, technologies, politique ----------
-  const vue = { v: 'army', c: '', u: null, t: 'tir', y: 0 }, ico = { inf: 'Infanterie', cav: 'Cavalerie', art: 'Artillerie', mit: 'Mitrailleuses' }, SI = () => C.player === 'F' ? 0 : 1;
+  const vue = { a: 'inf', o: '', v: 'army', c: '', u: null, t: 'tir', y: 0 }, ico = { inf: 'Infanterie', cav: 'Cavalerie', art: 'Artillerie', mit: 'Mitrailleuses' }, SI = () => C.player === 'F' ? 0 : 1;
   const puces = f => { const L = ARS.dire(f); return L.length ? `<span class="pu">${L.map(([t, ok]) => `<i class="${ok ? 'up' : 'dn'}">${t}</i>`).join('')}</span>` : ''; };
   const verrou = a => a.t && !C.tech.includes(a.t) ? 'Technologie : ' + ARS.tech(a.t).n[SI()] : a.ch > C.ch ? 'À partir du ' + CH[a.ch].d : '';
   const avenir = n => CH.slice(C.ch).flatMap(c => [...c.m, c.g]).filter(b => b && open(b) && [...SC(b).oob, ...effects(b).add].some(o => o[0] === C.player && o[3] === n)).length;
@@ -256,8 +267,8 @@
   const im = (k, c) => { const I = window.IMAGES && IMAGES[k]; return I ? `<img class="im ${c || ''} ${I[2] || 'ob'}" src="img/${I[3] || k}.webp" alt="${I[0]}" loading="lazy">` : ''; };
   const imCote = (k, c) => im(k + '-' + C.player, c) || im(k, c);
   function army() {
-    const v = vue.v, NAV = [['army', 'Armée'], ['tec', 'Technologies'], ['pol', 'Politique']], w = dons();
-    GAME.sheet(`<div class="camp3 ${C.player}"><header><button class="x" data-close aria-label="Fermer">×</button><h2>${{ army: 'Mon armée', tec: 'Technologies', pol: 'Politique' }[v]}</h2><div class="res">${avoir()}</div></header><div class="cs">${v === 'tec' ? techno() : v === 'pol' ? politique() : vue.u ? brigade() : liste()}</div><nav>${NAV.map(([k, n]) => `<button data-v="${k}" class="${v === k ? 'on' : ''}">${n}${k === 'army' && w ? `<i>${w}</i>` : ''}</button>`).join('')}</nav></div>`);
+    const v = vue.v;
+    GAME.sheet(`<div class="camp3 ${C.player}"><header><button class="x" data-close aria-label="Fermer">×</button><h2>${{ army: 'Mon armée', armes: 'Armes et matériel', tec: 'Technologies', pol: 'Politique' }[v]}</h2><div class="res">${avoir()}</div></header><div class="cs">${v === 'armes' ? armurerie() : v === 'tec' ? techno() : v === 'pol' ? politique() : vue.u ? brigade() : liste()}</div><nav>${nav('v', v)}</nav></div>`);
     const o = document.querySelector('.cl .on'); if (o) { const l = o.parentNode; l.scrollLeft = o.offsetLeft - l.offsetLeft - (l.clientWidth - o.offsetWidth) / 2; }
   }
   // ---------- Écran d'armée : corps à gauche, brigades en cartes, fiche du corps ----------
@@ -295,6 +306,24 @@
       <h3>Matériel</h3><p>Un seul à la fois. Ce que tu remplaces retourne au dépôt et te rend son prix.</p><div class="its">${ARS.kits(u).map(a => item(a, a === K, a.c - pk, `data-kit="${a.id}"`, verrou(a))).join('')}</div>
       ${tot ? `<h3>Au combat, en tout</h3><p>${tot}</p>` : ''}${same ? `<div class="btns c1"><button data-same="1">Équiper de même tout le corps<small>${same} ${same > 1 ? 'autres unités' : 'autre unité'}, ${ico[u.type].toLowerCase()}</small></button></div>` : ''}</div>`;
   }
+  // ---------- Armurerie : on choisit une arme, puis on la donne à toute l'armée ou brigade par brigade ----------
+  const stock = kit => { // armes ou matériels possibles pour le type choisi, avec les brigades concernées
+    const me = C.player, M = new Map(); for (const u of roster()) if (u.type === vue.a) for (const a of kit ? ARS.kits(u) : ARS.armes(me, u)) { const q = M.get(a.id) || { a, L: [] }; M.set(a.id, q); const r = rec(me, u.name), K = r.k && ARS.kit(r.k), A = ARS.arme(me, u, r.w); q.L.push({ u, on: kit ? r.k === a.id : A === a, c: kit ? a.c - (K ? K.c : 0) : ARS.prix(me, u, a) - ARS.prix(me, u, A), pris: kit && K && K.id !== a.id }); }
+    return [...M.values()];
+  };
+  const lot2 = q => { let m = C.mat, L = []; for (const z of q.L.filter(z => !z.on && !z.pris).sort((a, b) => a.c - b.c)) if (z.c <= m) { m -= z.c; L.push(z); } return { L, c: C.mat - m }; };
+  function armurerie() {
+    const R = roster(), T = ['inf', 'cav', 'art', 'mit'].filter(t => R.some(u => u.type === t)); if (!T.includes(vue.a)) vue.a = T[0];
+    const carte = kit => q => {
+      const a = q.a, id = (kit ? 'k-' : 'a-') + a.id, why = verrou(a), n = q.L.filter(z => z.on).length, l = lot2(q), t = a.t && !C.tech.includes(a.t) && ARS.tech(a.t), reste = q.L.some(z => !z.on), pr = [...new Set(q.L.filter(z => !z.on).map(z => z.c))], ouv = vue.o === id;
+      const prix = !reste ? '' : pr.length > 1 ? `de ${Math.min(...pr)} à ${Math.max(...pr)} matériel` : pr[0] > 0 ? pr[0] + ' matériel par brigade' : pr[0] < 0 ? 'rend ' + -pr[0] + ' matériel' : 'gratuit';
+      return `<div class="it ${kit ? 'kt' : 'wp'} ${n ? 'on' : ''} ${why && !n ? 'fer' : ''}"><span class="wi">${imCote(id)}</span><b>${a.n}</b><em>${n ? `${n} sur ${q.L.length} ${q.L.length > 1 ? 'brigades' : 'brigade'}` : why ? 'Verrouillé' : prix}</em>${kit ? '' : mesures(q.L[0].u, a.fx)}${puces(a.fx)}<small>${a.h}</small>
+        ${!reste ? '' : why ? `<div class="btns">${t ? etat(t) === 'pos' && C.sci >= t.c ? `<button class="go" data-buyt="${t.id}">Étudier ${t.n[SI()]}<small>${t.c} études, tu en as ${C.sci}</small></button>` : `<button data-vt="${t.id}">Voir la technologie<small>${t.n[SI()]}</small></button>` : `<span class="ver">${why}</span>`}</div>`
+        : `<div class="btns"><button class="go" data-lot="${id}" ${l.L.length ? '' : 'disabled'}>${l.L.length ? `Équiper ${l.L.length > 1 ? l.L.length + ' brigades' : '1 brigade'}<small>${l.c > 0 ? l.c + ' matériel' : l.c < 0 ? 'rend ' + -l.c + ' matériel' : 'gratuit'}</small>` : `Équiper<small>${q.L.some(z => !z.on && !z.pris) ? 'pas assez de matériel' : 'autre matériel en place'}</small>`}</button><button data-ouv="${id}" class="${ouv ? 'on' : ''}">Choisir<small>brigade par brigade</small></button></div>${ouv ? `<div class="brs">${q.L.map(z => `<button data-eq="${id}" data-br="${z.u.name}" class="${z.on ? 'on' : ''}" ${z.on || z.c > C.mat ? 'disabled' : ''}>${z.u.name}<small>${z.on ? 'équipée' : z.c > 0 ? z.c + ' matériel' : z.c < 0 ? 'rend ' + -z.c : 'gratuit'}</small></button>`).join('')}</div>` : ''}`}</div>`;
+    };
+    return `<div class="fbr"><div class="ty">${T.map(t => `<button data-ty="${t}" class="${t === vue.a ? 'on' : ''}">${ico[t]}</button>`).join('')}</div><p>Tu as <b>${C.mat}</b> matériel. Ce que tu remplaces te rend son prix.</p>
+      <h3>Armes</h3><div class="its">${stock(0).map(carte(0)).join('')}</div>${stock(1).length ? `<h3>Matériel, un par brigade</h3><div class="its">${stock(1).map(carte(1)).join('')}</div>` : ''}</div>`;
+  }
   const etat = t => C.tech.includes(t.id) ? 'ok' : t.r.every(q => C.tech.includes(q)) && !(t.ch > C.ch) ? 'pos' : 'non';
   function techno() {
     const s = SI(), T = ARS.TECHS, t = ARS.tech(vue.t), e = etat(t), L = T.flatMap(a => a.r.map(q => [ARS.tech(q), a])), neuf = [...new Map(Object.values(ARS.ARMES[C.player]).flat().concat(ARS.KITS).filter(a => a.t === t.id).map(a => [a.n, a])).values()], miss = t.r.filter(q => !C.tech.includes(q)).map(q => ARS.tech(q).n[s]);
@@ -318,7 +347,9 @@
   }
   function agir(d) { // boutons du camp ; rend faux si le bouton n'est pas à lui
     const me = C.player, u = n => roster().find(q => q.name === n), B = vue.u && u(vue.u);
-    if (d.v) { vue.v = d.v; vue.u = null; } else if ('u' in d) { if (d.u) vue.y = dz().scrollTop; vue.u = d.u || null; } else if (d.tab) vue.c = [...new Set(roster().map(q => q.corps))][+d.tab];
+    if (d.v) { vue.v = d.v; vue.u = null; } else if (d.ty) { vue.a = d.ty; vue.o = ''; } else if (d.ouv) vue.o = vue.o === d.ouv ? '' : d.ouv; else if (d.vt) { vue.v = 'tec'; vue.t = d.vt; }
+    else if (d.eq || d.lot) { const id = d.eq || d.lot, kit = id[0] === 'k', q = stock(kit).find(z => z.a.id === id.slice(2)); if (q) for (const z of d.eq ? q.L.filter(z => z.u.name === d.br) : lot2(q).L) equiper(z.u, kit ? null : q.a.id, kit ? q.a.id : null); }
+    else if ('u' in d) { if (d.u) vue.y = dz().scrollTop; vue.u = d.u || null; } else if (d.tab) vue.c = [...new Set(roster().map(q => q.corps))][+d.tab];
     else if (d.rec) recruit(u(d.rec)); else if (d.cc) { for (const q of roster().filter(q => q.corps === vue.c).sort((a, b) => rec(me, a.name).r - rec(me, b.name).r)) recruit(q); } else if (d.all) { for (const q of roster().sort((a, b) => rec(me, a.name).r - rec(me, b.name).r)) recruit(q); }
     else if (d.arme && B) equiper(B, d.arme); else if (d.kit && B) equiper(B, null, d.kit); else if (d.same && B) { const r = rec(me, B.name); for (const q of roster()) if (q.corps === B.corps && q.type === B.type && q.name !== B.name) { if (r.w) equiper(q, r.w); if (r.k) equiper(q, null, r.k); } }
     else if ((d.don || d.etm) && B) { const r = { ...rec(me, B.name) }, o = { ...(r.o || neuf()) }; if (d.don) { if (ARS.attente(o) < 1) return true; o.s = [...o.s, d.don]; } else { if (C.off < 1) return true; C.off--; o.x += 80; } r.o = o; C.units[key(me, B.name)] = r; }
@@ -328,18 +359,19 @@
     return true;
   }
   window.CAMP = {
-    start(side, level) { C = { v: 2, player: side, level, ch: 0, res: {}, units: {}, will: { F: 100, P: 100 }, loss: { F: 0, P: 0 }, rec: 2000, mat: 3, off: 2, pol: 2, sci: 2, tech: [], app: [], renf: [], rep: [70, 60, 50][level], seen: -1, cur: null }; notes = null; store(); show(true); },
+    start(side, level) { C = { v: 2, player: side, level, ch: 0, res: {}, units: {}, will: { F: 100, P: 100 }, loss: { F: 0, P: 0 }, rec: 2000, mat: 3, off: 2, pol: 2, sci: 2, tech: [], app: [], renf: [], rep: [70, 60, 50][level], seen: -1, cur: null }; coup(C); notes = null; store(); show(true); },
     has: () => { const c = load(); return c && { side: c.player, d: CH[Math.min(c.ch, CH.length - 1)].d }; },
     restore() { C = C || load(); if (C) show(); }, leave: hide, state: () => C, set(c) { C = up(c); },
     done(G) { C = C || load(); const b = C.cur || list().find(open); finish(settle(b, G.over.w, G.over.F, G.over.P, G)); },
     click(d) { // boutons posés dans une fenêtre de la campagne
             if (d.go) { GAME.close(); if (!ended() && C.seen < C.ch) { dispatch(); } else born = Math.max(born, performance.now() - 9999); return true; }
-      if (d.army) { vue.v = 'army'; vue.u = null; army(); return true; }
+      if (d.facile) { C.level = 0; coup(C); store(); GAME.close(); panel(); return true; }
+      if (d.army) { vue.v = d.army; vue.u = null; army(); return true; }
       if (d.h) { const sc = SC(sel); GAME.close(); finish(settle(sc.id, sc.hist.w, sc.hist.F, sc.hist.P, null)); return true; } if (d.home) { GAME.close(); hide(); GAME.menu(); return true; }
       if (!agir(d)) { if ('close' in d && C && !ended() && C.seen < C.ch) { GAME.close(); dispatch(); return true; } return false; }
-      store(); const s = dz().scrollTop, top = d.v || 'u' in d; army(); dz().scrollTop = 'u' in d && !d.u ? vue.y : top ? 0 : s; panel(); return true;
+      store(); const s = dz().scrollTop, top = d.v || d.vt || d.ty || 'u' in d; army(); dz().scrollTop = 'u' in d && !d.u ? vue.y : top ? 0 : s; panel(); return true;
     },
-    _: { get C() { return C; }, modFor, list, next, recruit, roster, ended, CH, effects, settle, rec, pick, vue, agir, army, store, spots: () => spots, cam }
+    _: { nav, get C() { return C; }, modFor, list, next, recruit, roster, ended, CH, effects, settle, rec, pick, vue, agir, army, store, spots: () => spots, cam }
   };
   addEventListener('resize', () => { if (on) { size(); focus(); } });
 }

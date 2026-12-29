@@ -194,3 +194,19 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}th{f
 @media(min-width:640px) and (max-width:899px){.org{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:0 14px}.cl{grid-column:1/3}.dv{grid-column:1;grid-row:2;min-width:0}.fc{grid-column:2;grid-row:2;align-self:start;position:sticky;top:0}.dv h3:first-child{margin-top:0!important}}
 @media(max-width:380px){.camp3>nav button{font-size:16px}}
 #sheet [data-tec] .ob,#sheet .it .gd.ob,#sheet .it.kt .ob,#sheet .det>.ob{object-fit:contain;background:#1b1815;padding:3px}#sheet .it:has(.gd) small,#sheet .it.kt small{overflow:hidden}
+
+/* accès direct au camp, sur la carte et dans le camp */
+#wnav{position:absolute;inset:auto 0 0;z-index:3;border-top:2px solid #d2935c}#wnav[hidden]{display:none}
+#wnav,.camp3>nav{display:grid;grid-template-columns:repeat(4,1fr)!important;gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#0d090b}
+#wnav button,.camp3>nav button{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;font:600 14px/1 Archivo,Arial,sans-serif!important;color:#e8dcbd;background:linear-gradient(#4a3823,#2a1f14);border:1px solid #8a6a3c;border-radius:6px;padding:0}
+#wnav svg,.camp3>nav svg{width:24px;height:24px;fill:none;stroke:#ffd98f;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.camp3>nav button.on{background:linear-gradient(#ffb257,#c25a1c);border:1px solid #ffd98f;color:#24120a}.camp3>nav .on svg{stroke:#24120a}
+#wnav i,.camp3>nav i{position:absolute;top:3px;right:calc(50% - 30px);margin:0;font:700 13px/19px Archivo,Arial,sans-serif;min-width:19px;padding:0 5px;border-radius:10px;background:#c8303a;color:#fff;text-align:center}
+#wcard{bottom:calc(70px + env(safe-area-inset-bottom,0px));padding-bottom:12px;max-height:56vh}#wcard:has(.x) .btns{position:sticky;bottom:-12px;margin:10px -16px -12px;padding:8px 16px 10px;background:#1d1a18;border-top:1px solid #6e6a64}
+#world:has(#wnav[hidden]) #wcard{bottom:0}
+.ty{display:flex;gap:6px;position:sticky;top:-12px;z-index:4;background:#120d0b;margin:-12px -14px 8px;padding:8px 14px}.ty button{flex:1 1 auto;height:44px;font:600 14px/1 Archivo,Arial,sans-serif;color:#d6c8aa;border:1px solid #6e6759;border-radius:6px;background:#2b2723;padding:0 6px}.ty .on{background:#6b4d1d;color:#ffe0a0;border-color:#ffb84d}
+#sheet .it .btns{grid-column:1/-1;margin-top:8px;clear:both}.it .btns small,.brs small{font:400 13px/1.2 Archivo,Arial,sans-serif!important;margin:2px 0 0!important;color:inherit!important;overflow:visible!important}.it .btns button{height:50px;flex:1 1 46%}
+.brs{grid-column:1/-1;clear:both;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px;margin-top:7px}.brs button{min-height:48px;padding:4px;border:1px solid #6e6759;border-radius:5px;background:#1d1a18;color:#e8dcbd;font:600 14px/1.15 Archivo,Arial,sans-serif}.brs small{display:block}.brs .on{border-color:var(--gold);background:#4a3a1a;color:#ffe0a0}.brs button:disabled:not(.on){opacity:.5}
+@media(min-width:900px),(max-height:520px){#wnav{left:auto;width:min(400px,46%)}#wcard{max-height:none;top:48px;bottom:calc(70px + env(safe-area-inset-bottom,0px))}.camp3>nav{justify-content:stretch}}
+@media(min-width:900px){.camp3>nav{grid-template-columns:repeat(4,180px)!important;justify-content:center!important}}
+@media(max-height:520px){#wnav button,.camp3>nav button{height:44px;gap:1px;font-size:13px!important}#wnav svg,.camp3>nav svg{width:18px;height:18px}#wcard{bottom:calc(58px + env(safe-area-inset-bottom,0px))}}
