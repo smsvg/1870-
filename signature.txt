@@ -1,0 +1,19 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=Trident du Levant
+V2 Signer: certificate SHA-256 digest: 2b5687967f3c4856824b586928ff2fce04dd1b5b2f9bee13a2bb6e143d658f85
+V2 Signer: certificate SHA-1 digest: c6c1de21477571c827899da11331f0d32474522a
+V2 Signer: certificate MD5 digest: bc1af54be14ee33eb5381ef64cb0289a
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 3072
+V2 Signer: public key SHA-256 digest: e5a7cc82090f94f9768712ab1fd838f9d0a57b68a3c45eb96b6e5d9d11422de8
+V2 Signer: public key SHA-1 digest: 4853b3e253e0f0a85e133806a2f272d68a541837
+V2 Signer: public key MD5 digest: 320f543bbc0aa38dc7ce448f2e397be1
+Verification successful

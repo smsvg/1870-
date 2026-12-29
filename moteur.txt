@@ -1,0 +1,80 @@
+12-29 10:05:13.971  2854  2854 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:14.027  2854  2854 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:14.027  2854  2854 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:14.027  2854  2854 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:17.772  2877  2877 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:17.824  2877  2877 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:17.829  2877  2877 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:17.829  2877  2877 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:26.367  2904  2904 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:26.425  2904  2904 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:26.431  2904  2904 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:26.431  2904  2904 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:30.579  2926  2926 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:30.649  2926  2926 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:30.665  2926  2926 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:30.665  2926  2926 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:34.452  2949  2949 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:34.505  2949  2949 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:34.517  2949  2949 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:34.517  2949  2949 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:38.436  2972  2972 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:38.487  2972  2972 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:38.488  2972  2972 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:38.489  2972  2972 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:42.351  2995  2995 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:42.434  2995  2995 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:42.440  2995  2995 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:42.441  2995  2995 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:46.114  3018  3018 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:46.170  3018  3018 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:46.170  3018  3018 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:46.170  3018  3018 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:50.116  3040  3040 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:50.181  3040  3040 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:50.192  3040  3040 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:50.192  3040  3040 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:54.090  3063  3063 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:54.137  3063  3063 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:54.138  3063  3063 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:54.138  3063  3063 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:05:58.173  3086  3086 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:05:58.232  3086  3086 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:05:58.242  3086  3086 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:05:58.242  3086  3086 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:04.906  3109  3109 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:04.959  3109  3109 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:04.965  3109  3109 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:04.965  3109  3109 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:08.801  3132  3132 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:08.864  3132  3132 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:08.873  3132  3132 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:08.874  3132  3132 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:12.849  3155  3155 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:12.902  3155  3155 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:12.916  3155  3155 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:12.916  3155  3155 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:16.695  3177  3177 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:16.746  3177  3177 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:16.751  3177  3177 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:16.751  3177  3177 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:20.572  3200  3200 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:20.631  3200  3200 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:20.631  3200  3200 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:20.631  3200  3200 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:24.325  3222  3222 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:24.367  3222  3222 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:24.378  3222  3222 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:24.378  3222  3222 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:28.248  3245  3245 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:28.311  3245  3245 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:28.312  3245  3245 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:28.312  3245  3245 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:31.968  3267  3267 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:32.028  3267  3267 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:32.034  3267  3267 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:32.034  3267  3267 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-29 10:06:35.743  3291  3291 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 10:06:35.786  3291  3291 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-29 10:06:35.789  3291  3291 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-29 10:06:35.789  3291  3291 W libc    : Access denied finding property "ro.product.model_for_attestation"
