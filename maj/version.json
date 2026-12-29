@@ -1,8 +1,8 @@
 {
-"version": 41,
+"version": 42,
 "appli": 1,
-"commit": "9374ea562bd28ccf37d542cc116d98ace047c59b",
-"notes": "Mode arcade à la barre, règles à la carte, bac à sable, commandement des alliés, mouvement 3D refait.",
+"commit": "2a7c2db2945e1f4f260e9ba6f2c652bbdd63b91c",
+"notes": "Capitaine libre : carte ouverte, contrats, ports, achats et améliorations de navires.",
 "fichiers": {
 "accueil.webp": [
 "0ff2151edf6779e5fe4c42eaf6beeee076c36649ed8b99e82605dbf06dc66d97",
@@ -67,6 +67,10 @@
 "canon.js": [
 "4bb4c292a6e67b661f6a450c6d2e8479a069eab30c50699c9054abf7e88c8458",
 4382
+],
+"capitaine.js": [
+"c63845128e0ce75140b4d85d75a3b55e72ed0cbe541759004281258470beff61",
+13755
 ],
 "carib.js": [
 "457c16df6660a94b2b59c99bedae2fab7118f9dd35ab1677e0add6710b2b1435",
@@ -197,8 +201,8 @@
 97442
 ],
 "index.html": [
-"499e1587e9644ea105d84cf8fb20d2fabe697ca74ae65439e30e047ac3b1ef35",
-18716
+"6f51693391f27e64f1070c60caf2966cc9ce1249595234b3bc563ab9773ccd87",
+18789
 ],
 "indo.js": [
 "4d3bc6c320131f58dc052e0d9d9bc3164ae207a7bdc3e8cdd1ff06500714feb3",
@@ -221,12 +225,12 @@
 17589
 ],
 "interface.js": [
-"58fc0c6080576212b29c5413a8568958283b7673618540c68a4e14e542915f42",
-181698
+"235a322e6f9832ee20d28cc41bfe053f0cb65464cd8e723b32a52d383d28641a",
+190237
 ],
 "liberte.js": [
-"242c3d8248bad1c5a26de0b9d63a445a504da5f8e2f612432197deaa28c1808c",
-8472
+"60357e8156c180de919753042ba40d4fe5463bcb5a33a598f39948b21709d3eb",
+8479
 ],
 "longue.js": [
 "7c00f4c72fc5be7f9b9919daeef2d612ed9b81c67435e5d66a4a3b4f5518402e",
@@ -249,8 +253,8 @@
 145062
 ],
 "moteur.js": [
-"d0d809f4f8663026476ba3bb7eeb6448d10b9d9d2abd1e32f8735ac93e74c1ac",
-43652
+"a3e6f883ead8350a0621cb92cd4e0bbfbe58fd2d0b64837d4f54b9860ec48e0b",
+43756
 ],
 "naufrage3d.js": [
 "f5b517996247256529bd804b9a077f8c4a4734b987e25a86de5c9e2b13d46e36",
