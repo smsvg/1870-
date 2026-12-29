@@ -1,8 +1,8 @@
 {
-"version": 42,
+"version": 43,
 "appli": 1,
-"commit": "2a7c2db2945e1f4f260e9ba6f2c652bbdd63b91c",
-"notes": "Capitaine libre : carte ouverte, contrats, ports, achats et améliorations de navires.",
+"commit": "ea59cb4732af0e19b51a367e1949e2c2deba7b6e",
+"notes": "Mode arcade retiré.",
 "fichiers": {
 "accueil.webp": [
 "0ff2151edf6779e5fe4c42eaf6beeee076c36649ed8b99e82605dbf06dc66d97",
@@ -31,10 +31,6 @@
 "appui.js": [
 "08bdd4e1854d08c2a1fc9f7d37ba23f7d3a1ae04054b7e73dd0f7d6e3db43ed5",
 7729
-],
-"arcade.js": [
-"8eee2cfd73fb2ee2f8271a100b250449f56b992d28afb598a1097b4e612fc626",
-36092
 ],
 "atl_mer.webp": [
 "2ae70bae5940a9d65a3e0e5e847a929c70f6b653dc131c7d9bd7c2e4afd638cc",
@@ -201,8 +197,8 @@
 97442
 ],
 "index.html": [
-"6f51693391f27e64f1070c60caf2966cc9ce1249595234b3bc563ab9773ccd87",
-18789
+"bc69652d885801926e0c4ab0d71d5acc2ecc6ca849ed5c71537f916b26de0ffa",
+18718
 ],
 "indo.js": [
 "4d3bc6c320131f58dc052e0d9d9bc3164ae207a7bdc3e8cdd1ff06500714feb3",
@@ -225,8 +221,8 @@
 17589
 ],
 "interface.js": [
-"235a322e6f9832ee20d28cc41bfe053f0cb65464cd8e723b32a52d383d28641a",
-190237
+"944bb8bcb9c0cf1fb362aefda0971438bf7a9c3efc82309ae96d036e3b68cdbe",
+189665
 ],
 "liberte.js": [
 "60357e8156c180de919753042ba40d4fe5463bcb5a33a598f39948b21709d3eb",
