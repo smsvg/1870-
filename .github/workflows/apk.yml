@@ -15,7 +15,6 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Compiler
-        env: { ESSAI_BRUT: "1" }
         run: |
           mkdir -p sortie
           chmod +x gradlew
@@ -28,7 +27,6 @@ jobs:
           ./gradlew --no-daemon assembleDebug | tail -5
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/ancien.apk
           cp /tmp/v.json maj/version.json && cp /tmp/sons.js jeu/sons.js
-          if [ -n "$ESSAI_BRUT" ]; then ./gradlew --no-daemon assembleDebug | tail -3; cp app/build/outputs/apk/debug/app-debug.apk apk/trident-du-levant.apk; fi
           V=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           if [ -f apk/trident-du-levant.apk ]; then $V/apksigner verify --verbose --print-certs apk/trident-du-levant.apk 2>&1 | tee sortie/signature.txt; $V/zipalign -c -v 4 apk/trident-du-levant.apk | tail -1 | tee -a sortie/signature.txt; fi
       - name: Accélération de l'émulateur
@@ -40,7 +38,7 @@ jobs:
         continue-on-error: true
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_6
           disable-animations: true

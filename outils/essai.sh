@@ -17,7 +17,7 @@ if [ -f apk/trident-du-levant.apk ]; then
   adb install -r apk/trident-du-levant.apk > $S/installation.txt 2>&1
   adb shell am start -W -n $P/.MainActivity; sleep 20; vue 1-final
   toucher "Verrou de Sicile"; sleep 12; vue 1b-mission; adb shell pidof $P > $S/vie.txt; adb shell input keyevent 4; sleep 2; vue 1c-retour; adb shell pidof $P >> $S/vie.txt
-  sleep 20; vue 1d-plus-tard; adb shell pidof $P >> $S/vie.txt
+  adb shell input keyevent 4; sleep 2; toucher "Lancer"; sleep 45; vue 1d-en-cours; toucher "Flotte"; sleep 2; vue 1e-flotte; toucher "Charles de Gaulle"; sleep 3; toucher "3D"; sleep 15; vue 1f-3d; adb shell input keyevent 4; sleep 3; vue 1g-retour-carte; adb shell pidof $P >> $S/vie.txt
   adb logcat -b crash -d > $S/plantage.txt; adb logcat -b events -d | grep -E "$P|am_kill|am_crash|low_memory" | tail -60 > $S/evenements.txt
   adb logcat -d | grep -E "TridentRetour|lowmemorykiller|chromium|cr_|libc |DEBUG|Zygote" | tail -80 > $S/moteur.txt
   adb uninstall $P
