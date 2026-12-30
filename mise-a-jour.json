@@ -1,6 +1,6 @@
 {
- "version": 3,
- "nom": "1.4",
+ "version": 4,
+ "nom": "1.5",
  "application": 4,
  "fichiers": {
   "arsenal.js": "37d8b65c8826d82e9581021d386c57530a72f3c4c5d4b512e82794a66d1c09ad",
@@ -11,7 +11,7 @@
   "engine.js": "f712b486fac0393f9bb12fd524cf0a23f08ebae90d99d689c39b0fc3bcb2c7c2",
   "equilibre.js": "cf19c3aeac60079c1fa39138cb701560d1061419fa05590fb1b4685d92075994",
   "figures.js": "1cf88e4eddbd057282128bb09fd97e5c44ec4f2114cd7cd92bc4bb8b8518fd05",
-  "game.js": "c6b71137e1aaf64337df0541f834e572fc660a8460f30038453c1d567bbf7065",
+  "game.js": "39326e774ebbb299413eb49f9e21dabe2ecb436d6820d6580a58b11cb28694b8",
   "geo.js": "7b2c5214496ec0e0d912a8c84d7a00cdabf7e169702501754c147ab582b3e843",
   "images.js": "e2a9b196238b52cf8477cae69e4b500f8f24cd889aa97311a26583d4add5380e",
   "img/a-bol.webp": "d60abe78b5bbd5908430d90c6dae81590594bf4eb15229b51fd784d3e28dcca6",
@@ -126,7 +126,7 @@
   "missions.js": "472d1f8379c27981e98062fded6f40a5f0f06980a10e3d9c744fff6e3522657d",
   "relief.js": "92aea433e89aa688dc3506991f354ba0f62c2d43821e4af1c405b4bb1056632a",
   "scenarios.js": "9643b043e3f1efeeca8e0b707e44b7c171c032bc127e6822c059ac256cc698cc",
-  "style.css": "28f4ced27c9ce67e6e804f2fdd4fdc2528af5e519dd32bf06ef0122c0d57d134",
+  "style.css": "c298c23009e9a7a5cc6676fe76143850d6e9be27ff40a3956234a8387562666f",
   "tableaux/bapa.webp": "949b1c69922d9baf94aa4b849be9b9da176cb47d1520bf2cb17e2840c4abd02d",
   "tableaux/bean.webp": "bac43229554694150fd11f4729cf1ea223c33a0db3b0ff51ca99cc9a91f94b65",
   "tableaux/born.webp": "47758235b8369cf90217dedd92f2e6d33cba67c08c59baff8aeb19f57693b4e7",

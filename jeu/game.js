@@ -12,10 +12,11 @@
   // ---------- Caméra ----------
   const vue = () => VUE.set(cam, vw, vh), pr = VUE.pr, sx = (x, y) => pr(x, y)[0], sy = (x, y) => pr(x, y)[1], inv = VUE.inv;
   const zmin = () => Math.max(.026, Math.min(vw / (M.W + 300), (vh - 190) / (M.H * (VUE.F === 1 ? 1 : .95)))); // tout le champ de bataille tient à l'écran
+  let haut = 0, plie = false; // hauteur du panneau du bas, et panneau replié ou non
   function fix() {
     cam.z = Math.max(zmin(), Math.min(.55, cam.z)); vue(); const F = VUE.f;
-    const hw = vw / 2 / cam.z, Y = t => t / (1 + VUE.K * t) / cam.z / F, a = -Y(90 - vh / 2), b = M.H - Y(vh / 2 - 150);
-    cam.x = hw * 2 >= M.W ? M.W / 2 : Math.max(hw, Math.min(M.W - hw, cam.x)); cam.y = a > b ? (a + b) / 2 : Math.max(a, Math.min(b, cam.y)); vue();
+    const hw = vw / 2 / cam.z, Y = t => t / (1 + VUE.K * t) / cam.z / F, a = -Y((vh < 521 ? 134 : 90) - vh / 2), b = M.H - Y(vh / 2 - 150), bp = M.H - Y(vh / 2 - Math.max(150, haut + 40)), dr = vh < 521 ? 0 : 60 / cam.z; // on peut toujours amener un bord de la carte hors des boutons et du panneau
+    cam.x = hw * 2 >= M.W ? M.W / 2 : Math.max(hw, Math.min(M.W - hw + dr, cam.x)); { const lo = a > b ? (a + b) / 2 : a; cam.y = Math.max(lo, Math.min(Math.max(lo, b, bp), cam.y)); } vue();
   }
   function size() { dpr = Math.min(2.5, devicePixelRatio || 1); vw = innerWidth; vh = innerHeight; cvs.width = vw * dpr; cvs.height = vh * dpr; fix(); }
   addEventListener('resize', size);
@@ -34,18 +35,19 @@
   function assaut(e) { let n = 0, lk = 0; for (const u of chosen()) if (u.type !== 'gen') { if (M.locked(G, u)) lk++; else if (M.issue(G, u, { k: 'attack', id: cible(u, e).id })) n++; } if (lk) say(sc.chef + ' retient ce corps. Le bouton doré permet de l\u2019engager.'); if (n) blip(); mode = ''; draw1(); }
   // Unités sous le doigt, de la plus probable à la moins probable : on peut toucher la troupe, son écusson ou son étiquette.
   let boites = {}, ecus = {};
-  function hits(px, py, tol) {
+  // net = 1 : le nom ne compte pas ; net = 2 : seule la troupe compte (et l'écusson ennemi), pour laisser la carte libre aux ordres.
+  function hits(px, py, tol, net = 0) {
     const l = [], grand = cam.z > .1;
     for (const u of G.units) {
       if (!M.act(u) || !(u.vis || u.side === G.player)) continue;
       const p = pr(u.x, u.y), k = cam.z * p[2], dx = px - p[0], dy = py - p[1] + 6, F = VUE.f, ex = -Math.sin(u.dir), ey = Math.cos(u.dir) * F, el = Math.hypot(ex, ey) || 1, w = u.type === 'gen' ? 8 : M.width(u) * k / 2 * el; // la ligne vue en perspective
       const a = Math.max(0, Math.abs(dx * ey - dy * ex) / el - 10), t = Math.max(0, Math.abs(dx * ex + dy * ey) / el - w), corps = Math.hypot(a, t);
-      const h = u.type === 'gen' ? 34 : grand ? 47 : 28, E = u.type === 'gen' ? [p[0] + 8, p[1] - h] : ecus[u.id], ec = E ? Math.hypot(Math.max(0, Math.abs(px - E[0]) - 10), Math.max(0, Math.abs(py - E[1]) - 13)) : 1e9, b = boites[u.id], et = b && px > b[0] && px < b[2] && py > b[1] - 3 && py < b[3] + 3 ? 0 : 1e9;
+      const h = u.type === 'gen' ? 34 : grand ? 47 : 28, E = u.type === 'gen' ? [p[0] + 8, p[1] - h] : ecus[u.id], b = boites[u.id]; let ec = E ? Math.hypot(Math.max(0, Math.abs(px - E[0]) - 10), Math.max(0, Math.abs(py - E[1]) - 13)) : 1e9, et = b && px > b[0] && px < b[2] && py > b[1] - 3 && py < b[3] + 3 ? 0 : 1e9;
+      if (net) et = 1e9; if (net > 1 && (u.type === 'gen' || u.side === G.player || ec > 0)) ec = 1e9;
       const d = Math.min(ec, et, corps); if (d <= tol) l.push([d * 3 + Math.min(E ? Math.hypot(px - E[0], py - E[1]) : 1e9, Math.hypot(dx, dy) + 4) * .2 + (ec && et ? 3 : 0), u]);
     }
     return l.sort((a, b) => a[0] - b[0]).map(q => q[1]);
   }
-  const hitUnit = (px, py) => hits(px, py, 20)[0] || null;
   function give(o) { let n = 0, lk = 0; for (const u of chosen()) { if (M.locked(G, u)) lk++; else if (M.issue(G, u, { ...o })) n++; } if (lk) say(sc.chef + ' retient ce corps. Le bouton doré permet de l\u2019engager.'); if (n) blip(); mode = ''; draw1(); return n; }
   // Charge : un premier appui montre les cibles, un second lance chaque unité sur la meilleure
   const NON = { wind: 'Trop essoufflés pour charger. Laisse-les reprendre leur souffle.', moral: 'Le moral est trop bas pour charger.', melee: 'Déjà au corps à corps.', rout: 'Cette troupe est en déroute.', lock: 'Ce corps est encore retenu.' };
@@ -101,7 +103,8 @@
   function pick(ids, add) { if (!add) sel.clear(); const ote = add && ids.every(i => sel.has(i)); for (const i of ids) ote ? sel.delete(i) : sel.add(i); mode = ''; panelKey = ''; if (sel.size && tip === 1) nextTip(); }
   let pile = null; // dernier appui et troupes déjà proposées à cet endroit
   function tap(px, py, shift) {
-    const l = hits(px, py, 20); let u = l[0] || null;
+    const redit = pile && performance.now() - pile.t < 5000 && Math.hypot(px - pile.x, py - pile.y) < 18 && sel.has(pile.id), ordre = !mode && !shift && !redit && chosen().length > 0;
+    const l = ordre ? hits(px, py, 8, 2) : hits(px, py, 20); let u = l[0] || null; // troupe choisie : un appui sur un nom ou un écusson ami vaut pour le terrain dessous
     if (mode === 'charge') { u = l.find(e => !mine(e) && e.type !== 'gen'); if (u) charge(u.id); else { mode = ''; say('Charge annulée.'); } return; }
     if (mode === 'face') { const q = poignee(), t = inv(px, py); if (q) tourner(q, Math.atan2(t[1] - q.y, t[0] - q.x)); mode = ''; return; }
     // troupes superposées : toucher encore au même endroit passe à la suivante
@@ -124,7 +127,7 @@
     const poi = cadre ? null : mode === 'face' ? poignee() : mode ? null : surPoignee(e.clientX, e.clientY);
     if (poi) { drag = { x: e.clientX, y: e.clientY, rot: poi, a: poi.a, moved: false, path: [], cx: cam.x, cy: cam.y }; return; }
     if (cadre) { drag = { x: e.clientX, y: e.clientY, cad: [e.clientX, e.clientY], moved: false, path: [], cx: cam.x, cy: cam.y }; return; }
-    const pres = hits(e.clientX, e.clientY, 9).filter(mine), u = pres.find(q => sel.has(q.id)) || pres[0]; // glisser déplace d'abord la troupe déjà choisie
+    const pres = hits(e.clientX, e.clientY, 9, 1).filter(mine), u = pres.find(q => sel.has(q.id)) || pres[0]; // glisser déplace d'abord la troupe déjà choisie
     drag = { x: e.clientX, y: e.clientY, u: u && mine(u) && mode !== 'charge' && mode !== 'face' ? u : null, moved: false, path: [], btn: e.button, shift: e.shiftKey, cx: cam.x, cy: cam.y };
     if (drag.u) long = setTimeout(() => { if (drag && !drag.moved) { corps(drag.u.corps); drag = null; if (navigator.vibrate) try { navigator.vibrate(20); } catch (_) { } } }, 480);
   });
@@ -148,10 +151,10 @@
     if (!P.delete(e.pointerId)) return; clearTimeout(long); P.mx = null; pinch = 0;
     if (drag && P.size === 0) {
       const d = drag; drag = null; if (e.type === 'pointercancel') return;
-      if (d.rot && d.moved) { tourner(d.rot, d.a); return; } if (d.rot && mode !== 'face' && !hits(d.x, d.y, 9).some(u => !sel.has(u.id))) return; // un simple appui sur la poignée touche la troupe cachée dessous
+      if (d.rot && d.moved) { tourner(d.rot, d.a); return; } if (d.rot && mode !== 'face' && !hits(d.x, d.y, 9, 2).some(u => !sel.has(u.id))) return; // un simple appui sur la poignée touche la troupe cachée dessous
       if (d.cad && d.moved) { encadrer(d); return; }
       if (!d.moved) tap(d.x, d.y, d.shift);
-      else if (d.u && d.path.length) { const t = hitUnit(e.clientX, e.clientY); if (t && !mine(t)) assaut(t); else route(d.path); }
+      else if (d.u && d.path.length) { const t = hits(e.clientX, e.clientY, 10, 2)[0]; if (t && !mine(t)) assaut(t); else route(d.path); }
     }
   };
   // Cadre : un doigt trace un rectangle, tout ce qui s'y trouve est choisi
@@ -193,24 +196,26 @@
       const men = us.reduce((a, q) => a + q.men, 0), mx = us.reduce((a, q) => a + q.max, 0), mo = us.reduce((a, q) => a + q.morale, 0) / us.length;
       const allC = us.every(q => q.corps === u.corps);
       const noms = { inf: 'bataillons', cav: 'régiments', art: 'groupes', mit: 'groupes' }, title = one || bri ? (u.type === 'gen' ? 'Général ' : u.sk != null ? 'Tirailleurs, ' : (u.type === 'inf' || u.type === 'cav') && /^[A-ZÉ]/.test(u.name) && M.label(u).startsWith('la brigade') ? 'Brigade ' : '') + u.name + (one && u.bt ? ', ' + u.bt : '') : allC ? C.name + ', ' + us.length + ' unités' : us.length + ' unités';
-      const sub = one || bri ? NOM[u.type] + (bri ? ', ' + us.length + ' ' + (u.type === 'inf' && !/taillon/.test(u.bt) ? 'régiments' : noms[u.type]) : '') + (C.name === NOM[u.type] ? '' : ', ' + C.name) + (own ? '. ' + doing(u) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') : ' (' + C.chief + ')') + (bri && own ? '. Touche encore pour un seul' : '') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Fais glisser depuis une unité ou touche la carte pour les déplacer en ligne';
       const val = q => q.type === 'art' || q.type === 'mit' ? Math.round(q.men / 25) + ' pièces' : nf(q.men) + ' h.';
       const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), abr = M.work(u.x, u.y) === 2 ? 'mur crénelé' : M.work(u.x, u.y) ? 'tranchée' : cov === 2 ? 'village' : cov === 1 ? 'bois' : u.still > 20 && u.type === 'inf' ? 'retranché' : 'à découvert', flk = u.flk > G.t - 6;
+      const genre = NOM[u.type] + (bri ? ', ' + us.length + ' ' + (u.type === 'inf' && !/taillon/.test(u.bt) ? 'régiments' : noms[u.type]) : '') + (C.name === NOM[u.type] ? '' : ', ' + C.name);
+      const sub = one || bri ? (own ? (flk ? 'Pris de flanc ! ' : '') + doing(u) + (u.type === 'gen' ? '' : ' · ' + abr) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') + ' · ' + genre : genre + ' (' + C.chief + ')') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Touche la carte pour les déplacer en ligne';
       k = us.map(q => q.id).join() + mode + (own && G.init && us.some(q => !M.seul(G, q))) + (one || bri ? u.run + '' + (own && us.some(M.canSk)) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(us.reduce((a, q) => a + est(q), 0)) + ' h.');
       const qs = own ? us.filter(q => q.type === 'inf' || q.type === 'cav') : [], can = qs.filter(q => !M.noCharge(G, q)), pr = can.map(q => [q, M.prey(G, q)]).filter(q => q[1]).map(([q, e]) => [e, Math.round(M.gap(q, e) / 50) * 50]).sort((a, b) => a[1] - b[1])[0];
       const cs = !can.length ? (qs.some(q => q.st === 'melee') ? 'au contact' : qs.some(q => q.wind < 40) ? 'essoufflés' : 'impossible') : mode === 'charge' ? (pr ? 'foncer !' : 'choisis') : pr ? 'à ' + Math.max(50, pr[1]) + ' m' : 'trop loin'; k += can.length + (mode === 'charge' && !!pr);
       const T = mode === 'charge' ? (pr ? 'Touche une cible, ou encore « Charge ! » pour foncer sur ' + M.label(pr[0]) + '.' : 'Aucun ennemi à portée. Touche une cible plus lointaine : ils marcheront, puis chargeront.') : mode === 'face' ? 'Fais glisser le doigt autour de la troupe, ou touche la direction à regarder' : sub;
-      if (k === panelKey) { const c = $('cs'); if (c) c.textContent = cs; $('ps').textContent = T; $('pm').textContent = st; $('b1').style.width = 100 * men / mx + '%'; $('b2').style.width = mo + '%'; $('b3').style.width = wd + '%'; $('cv').textContent = flk ? 'Pris de flanc !' : abr; return; }
-      h = `<div class="head"><div><h2>${title}</h2><p id="ps">${T}</p></div><button class="x" data-do="x" aria-label="Désélectionner">×</button></div>
-        <div class="bars"><span id="pm">${st}</span><div class="bar"><i id="b1" style="width:${100 * men / mx}%"></i></div><span>Moral</span><div class="bar m"><i id="b2" style="width:${mo}%"></i></div><span>Forme</span><div class="bar c"><i id="b3" style="width:${wd}%"></i></div><span>Abri</span><span id="cv">${abr}</span></div>` +
+      if (k === panelKey) { const c = $('cs'); if (c) c.textContent = cs; $('ps').textContent = T; $('pm').textContent = st; $('b1').style.width = 100 * men / mx + '%'; $('b2').style.width = mo + '%'; $('b3').style.width = wd + '%'; return; }
+      h = `<div class="head"><div><h2>${title}</h2><p id="ps">${T}</p></div><button class="x pl" data-do="plie" aria-label="${plie ? 'Montrer les ordres' : 'Réduire le panneau'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${plie ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button><button class="x" data-do="x" aria-label="Désélectionner">×</button></div>
+        <div class="bars"><span id="pm">${st}</span><div class="bar"><i id="b1" style="width:${100 * men / mx}%"></i></div><span>Moral</span><div class="bar m"><i id="b2" style="width:${mo}%"></i></div><span>Forme</span><div class="bar c"><i id="b3" style="width:${wd}%"></i></div></div>` +
         (own ? '<div class="btns ord">' + (qs.length ? `<button data-do="charge" class="chg ${mode === 'charge' ? 'on' : ''}" ${can.length ? '' : 'aria-disabled="true"'}>Charge !<small id="cs">${cs}</small></button>` : '') + (u.type === 'gen' && one ? [['corps', 'Son corps']] : [['halt', 'Halte'], us.some(q => q.type === 'inf') && ['run', (one || bri) && u.run ? 'Au pas' : 'Courir', (one || bri) && u.run], ['back', 'Repli'], ['face', 'Pivoter', mode === 'face'],
           (one || bri) && u.type === 'inf' && (u.sk != null ? ['join', 'Rentrer'] : us.some(M.canSk) && ['sk', 'Tirailleurs']), ['multi', 'Ajouter', mode === 'multi'], (one || bri) && ['corps', 'Corps'], G.init && us.some(q => !M.seul(G, q)) && ['libre', 'Autonome']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
     }
-    if (k !== panelKey) { panelKey = k; p.innerHTML = h; }
+    if (k !== panelKey) { panelKey = k; p.innerHTML = h; p.classList.toggle('plie', plie && us.length > 0); p.classList.toggle('dit', !!mode); haut = p.offsetHeight; }
   }
   $('panel').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.corps) return corps(d.corps);
+    if (d.do === 'plie') plie = !plie;
     if (d.do === 'x') { sel.clear(); mode = ''; } if (d.do === 'halt') give({ k: 'halt' }); if (d.do === 'back') give({ k: 'back' });
     if (d.do === 'charge') { chargeKey(); draw1(); return; } if (d.do === 'multi') mode = mode === 'multi' ? '' : 'multi';
     if (d.do === 'libre') { for (const q of chosen()) { q.main = 0; q.order = q.pend = null; } say('Ces troupes suivent de nouveau leur plan.'); blip(); panelKey = ''; }
@@ -228,7 +233,7 @@
   const HELP = () => `<h2>Comment jouer</h2><ul>
     <li><b>Donner un ordre :</b> pose le doigt sur une ligne et trace sa route. Elle arrive face à la fin du trait.</li>
     <li><b>Orienter :</b> fais tourner la poignée dorée devant la troupe. Si elle marche, la poignée est au point d\u2019arrivée. « Pivoter » laisse tourner depuis n\u2019importe où sur la carte.</li>
-    <li><b>Troupes superposées :</b> touche encore au même endroit pour passer à la suivante. L\u2019écusson et l\u2019étiquette se touchent aussi.</li>
+    <li><b>Troupes superposées :</b> touche encore au même endroit pour passer à la suivante. Sans troupe choisie, l\u2019écusson et le nom se touchent aussi. Avec une troupe choisie, ils laissent passer l\u2019ordre vers le terrain.</li>
     <li><b>Brigades et bataillons :</b> un appui prend toute la brigade. Un second appui prend un seul de ses bataillons.</li>
     <li><b>Attaquer :</b> sélectionne, puis touche un ennemi. La troupe s\u2019arrête à bonne portée et tire.</li>
     <li><b>Charger :</b> « Charge ! » montre les cibles. Touche un ennemi, ou « Charge ! » une seconde fois pour foncer sur la meilleure.</li>
@@ -392,7 +397,7 @@
   let pris = []; const libre = (x, y, w, h) => { for (const b of pris) if (x < b[2] && x + w > b[0] && y < b[3] && y + h > b[1]) return false; pris.push([x, y, x + w, y + h]); return true; };
   function ecu0(u, x, y) {
     const s = u.s != null ? u.s : sel.has(u.id), h = cam.z > .1 ? 40 : 30, t = y - h - 14, big = cam.z > .1 || s, a = 9; g.strokeStyle = 'rgba(236,228,204,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x, t + 16); g.stroke();
-    if (big) { g.font = '700 14px "Old Standard TT",Georgia,serif'; const n = nf(u.men), tw = g.measureText(n).width + 8, nw = (g.font = '13px "Old Standard TT",Georgia,serif', Math.max(tw, g.measureText(u.name).width + 8)), named = (cam.z > .17 || s) && libre(x + a, t - 1, nw, 29), w = named ? nw : tw; if (named || s && sel.size === 1 || libre(x + a, t - 1, tw, 16)) { boites[u.id] = [x + a, t - 1, x + a + w, t + (named ? 28 : 15)]; g.fillStyle = s ? 'rgba(74,48,16,.9)' : 'rgba(18,16,13,.66)'; g.fillRect(x + a, t - 1, w, named ? 29 : 16); g.textAlign = 'left'; g.fillStyle = '#f5edd8'; g.font = '700 14px "Old Standard TT",Georgia,serif'; g.fillText(n, x + a + 3, t + 11); if (named) { g.fillStyle = '#d8ccae'; g.font = '13px "Old Standard TT",Georgia,serif'; g.fillText(u.name, x + a + 3, t + 24); } g.textAlign = 'center'; } }
+    if (big) { g.font = '700 14px "Old Standard TT",Georgia,serif'; const n = nf(u.men), tw = g.measureText(n).width + 8, nw = (g.font = '13px "Old Standard TT",Georgia,serif', Math.max(tw, g.measureText(u.name).width + 8)), named = (sel.size ? s && cam.z > .1 && !entiere([...sel].map(U)) && sel.size > 1 : cam.z > .17) && libre(x + a, t - 1, nw, 29), w = named ? nw : tw; if (named || s && sel.size === 1 || libre(x + a, t - 1, tw, 16)) { boites[u.id] = [x + a, t - 1, x + a + w, t + (named ? 28 : 15)]; g.fillStyle = s ? 'rgba(74,48,16,.9)' : 'rgba(18,16,13,.66)'; g.fillRect(x + a, t - 1, w, named ? 29 : 16); g.textAlign = 'left'; g.fillStyle = '#f5edd8'; g.font = '700 14px "Old Standard TT",Georgia,serif'; g.fillText(n, x + a + 3, t + 11); if (named) { g.fillStyle = '#d8ccae'; g.font = '13px "Old Standard TT",Georgia,serif'; g.fillText(u.name, x + a + 3, t + 24); } g.textAlign = 'center'; } }
     const f = () => { g.beginPath(); g.moveTo(x - a, t - 2); g.lineTo(x + a, t - 2); g.lineTo(x + a, t + 9); g.quadraticCurveTo(x + a - 1, t + 15, x, t + 19); g.quadraticCurveTo(x - a + 1, t + 15, x - a, t + 9); g.closePath(); }; f(); const q = g.createLinearGradient(x - a, t, x + a, t + 18), F = u.side === 'F'; q.addColorStop(0, F ? '#d2473f' : '#5b86c4'); q.addColorStop(1, F ? '#7a1716' : '#1d3c6e'); g.fillStyle = q; g.fill(); g.strokeStyle = s ? '#ffd873' : '#e6dcc0'; g.lineWidth = s ? 2.4 : 1.3; g.stroke();
     g.strokeStyle = g.fillStyle = '#f7efda'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath(); if (u.type === 'inf') { g.moveTo(x - 4.5, t + 12); g.lineTo(x + 4.5, t + 1.500); if (u.sk != null) { g.moveTo(x - 4.5, t + 1.5); g.lineTo(x + 4.5, t + 12); } g.stroke(); } else if (u.type === 'cav') { g.arc(x - 1, t + 7, 5, -1.9, 1.3); g.stroke(); } else { g.moveTo(x - 5, t + 5); g.lineTo(x + 5, t + 2.5); g.stroke(); g.beginPath(); g.arc(x - 1.5, t + 9, 3, 0, 7); g.stroke(); }
     const m = Math.max(0, Math.min(1, u.morale / 100)); g.fillStyle = '#14100b'; g.fillRect(x - a, t - 7, a * 2, 3.4); g.fillStyle = m > .55 ? '#86b85a' : m > .3 ? '#e0a83a' : '#d2473f'; g.fillRect(x - a, t - 7, a * 2 * m, 3.4); return t - 6;
