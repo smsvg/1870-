@@ -248,10 +248,12 @@
   // ---------- Combat ----------
   const LETHAL = .37;
   const elan = (u, k) => u.el && u.el.k === k; // fait d'armes en cours
+  // Terrain : part des pertes subies en village, en bois et en plaine. La plaine ne pénalise plus une troupe dans une tranchée.
+  const ABRI = { inf: { 2: .42, 1: .5 }, art: { 2: .72, 1: .78 }, sk: { 2: .32, 1: .3 } }, PLAINE = 1.15;
+  const terrain = u => { const t = terr(u.x, u.y); if (t === 1 || t === 2) return ABRI[u.sk != null ? 'sk' : u.type === 'inf' ? 'inf' : 'art'][t]; return (t || abrite(u) || work(u.x, u.y) && !u.moving ? 1 : PLAINE) * (u.sk != null ? .5 : 1); };
   function cover(u) {
-    const t = terr(u.x, u.y);
-    if (u.sk != null) return (t === 2 ? .4 : t === 1 ? .38 : .52) * fx(u, 'cv');
-    let c = t === 2 ? (u.type === 'inf' ? .52 : .85) : t === 1 ? (u.type === 'inf' ? .62 : .9) : 1;
+    if (u.sk != null) return terrain(u) * fx(u, 'cv');
+    let c = terrain(u);
     const dig = clamp((u.still * fx(u, 'dig') - 10) / 40, 0, 1);
     if (u.type === 'inf') c *= 1 - dig * (u.side === 'F' ? .3 : .15);
     const w = work(u.x, u.y); if (w && !u.moving) c = Math.min(c, u.type === 'inf' ? (w === 2 ? .56 : .62) : .85); // mur crénelé ou tranchée
@@ -538,6 +540,23 @@
     if (!n) return; const h = SC.home[c.side], a = Math.atan2(h[1] - y / n, h[0] - x / n); x = clamp(x / n + Math.cos(a) * 700, 80, W - 80); y = clamp(y / n + Math.sin(a) * 700, 80, H - 80);
     if (Math.hypot(x - c.x, y - c.y) > 500) issue(G, c, { k: 'move', path: [[x, y]] });
   }
+  // Formations et tranchées de l'ennemi, en normal et en difficile seulement
+  function manoeuvre(G, u, g, cd, gd) {
+    if (u.side === G.player || G.level < 1 || u.sk != null || u.ft || u.st === 'melee') return false;
+    const f = u.fo || 'ligne', veut = k => { if (f !== k && peutForme(u, k)) issue(G, u, { k: 'form', f: k }); };
+    if (u.type === 'inf') {
+      const cav = G.units.some(e => e.side !== u.side && e.type === 'cav' && act(e) && e.st !== 'rout' && e.seen > G.t - 6 && dist(u, e) < 1300 && e.order && e.order.k === 'charge'), pres = G.units.some(e => e.side !== u.side && e.type === 'inf' && act(e) && e.st !== 'rout' && e.seen > G.t - 6 && dist(u, e) < 900);
+      if (cav && !pres) { veut('carre'); return f === 'carre'; }
+      const loin = cd > 3200 && u.near > 3000 && G.t - u.hit > 20;
+      if (loin && u.order && u.order.k === 'move' && gd > 1500) veut('col');
+      else if (g[2] && cd > 650 && cd < 1900 && G.t - u.hit < 12 && !u.tr) veut('disp');
+      else if (f === 'carre' || f === 'col' && !(loin && u.moving) || f === 'disp' && (cd < 550 || G.t - u.hit > 40)) veut('ligne');
+    }
+    if (u.tr && u.flk > G.t - 4) { u.tr = 0; u.keep = 0; return false; }
+    // une troupe qui tient une position en plaine creuse dès qu'elle en a le temps
+    if (!u.tr && creuse(u) && !g[2] && !u.order && u.still > 20 && gd < 500 && cd > 1100 && u.near < 5000 && !terr(u.x, u.y) && !work(u.x, u.y)) { issue(G, u, { k: 'dig' }); return true; }
+    return !!u.tr && !g[2] && cd > 700 && u.morale > 40; // elle ne quitte pas sa tranchée sans raison
+  }
   function ai(G) {
     const m = G.t | 0;
     for (const u of G.units) {
@@ -547,7 +566,8 @@
       const g = goalFor(G, u); if (!g) continue;
       let fr = 0, en = 0, close = null, cd = 1e9;
       for (const o of G.units) { if (!act(o) || o.st === 'rout') continue; if (o.type === 'gen') continue; const d = o.side === u.side ? dist(u, o) : gap(u, o); if (o.side === u.side) { if (d < 1300) fr += o.men * (o.type === 'art' ? 3 : 1) * o.morale / 100; } else if (o.seen > G.t - 20) { if (d < 1300) en += o.men * (o.type === 'art' ? 3 : 1) * o.morale / 100; if (d < cd) { cd = d; close = o; } } }
-      const gd = Math.hypot(g[0] - u.x, g[1] - u.y), go = () => { if (gd > 160) issue(G, u, { k: 'move', path: [[g[0], g[1]]] }); };
+      const gd0 = Math.hypot(g[0] - u.x, g[1] - u.y); if (manoeuvre(G, u, g, cd, gd0)) continue;
+      const gd = gd0, go = () => { if (gd > 160) issue(G, u, { k: 'move', path: [[g[0], g[1]]] }); };
       if (u.type === 'cav') {
         const ready = u.wind > 85 && u.morale > 60 && G.t > (u.cd || 0) && !(SC.fa || []).some(f => f.type === 'charge' && G.t < f.t && f.s === u.side && f.u.includes(u.name)); // la cavalerie des grandes charges se garde pour son heure
         if (ready) {
@@ -597,7 +617,7 @@
   }
 
   const API = {
-    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, FORMES, forme, peutForme, creuse, abrite, TRAVAIL, detach, canSk, soeurs, rejoin, seul, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
+    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, terrain, FORMES, forme, peutForme, creuse, abrite, TRAVAIL, detach, canSk, soeurs, rejoin, seul, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
     get SC() { return SC; }, get START() { return START; }, get END() { return END; }, get VILLAGES() { return VILLAGES; }, get WOODS() { return WOODS; }, get ROADS() { return ROADS; }, get RAVINES() { return RAVINES; }, get RIVERS() { return RIVERS; }, get CORPS() { return CORPS; }
   };
   if (typeof module !== 'undefined') module.exports = API; else root.MLT = API;

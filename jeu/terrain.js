@@ -6,13 +6,13 @@
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   // crops : [couleur, sillons, gerbes]
   const PAL = {
-    ete: { base: '#747b38', blot: ['#666f30', '#7f8640', '#5d6a2d', '#8a8a48'], crops: [['#d8b02c', 1, 1, 1], ['#cf9f24', 1, 0, 1], ['#6f7a34', 1, 0], ['#5c6a2c', 1, 0], ['#7c8038', 1, 0], ['#5a4b2b', 2, 0], ['#665430', 2, 0], ['#828a3c', 1, 0], ['#65702f', 0, 0], ['#a9a032', 1, 0, 1]], tree: [['#232f12', '#3a4a1c', '#5b6c2b', '#87923f'], ['#2a3013', '#4a4f20', '#73702e', '#a59a48'], ['#1c2b14', '#2f4720', '#4c682f', '#75893f']], wood: '#2f3a18', grass: 'rgba(40,50,16,.34)', road: '#c08a4c', rut: 'rgba(104,62,26,.5)', light: [255, 232, 160], dark: [18, 24, 14] },
-    automne: { base: '#6c6636', blot: ['#5f5e2e', '#79703c', '#665b30', '#847a45'], crops: [['#5a4527', 2, 0], ['#66502d', 2, 0], ['#8a7434', 1, 0, 1], ['#656a30', 1, 0], ['#737036', 0, 0], ['#4f3e24', 2, 0], ['#9c8338', 1, 0, 1], ['#5d6530', 1, 0]], tree: [['#3a2810', '#6a4417', '#96661f', '#bf8c33'], ['#33240f', '#5c3315', '#87491c', '#ad692a'], ['#2a2f14', '#454b20', '#686a2d', '#8f8740']], wood: '#42361a', grass: 'rgba(56,50,20,.36)', road: '#a8804c', rut: 'rgba(78,50,24,.55)', light: [255, 224, 160], dark: [26, 22, 14] },
+    ete: { base: '#747b38', blot: ['#666f30', '#7f8640', '#5d6a2d', '#8a8a48'], crops: [['#d8b02c', 1, 1, 1], ['#cf9f24', 1, 0, 1], ['#6f7a34', 1, 0], ['#5c6a2c', 1, 0], ['#7c8038', 1, 0], ['#5a4b2b', 2, 0], ['#665430', 2, 0], ['#828a3c', 1, 0], ['#65702f', 0, 0], ['#a9a032', 1, 0, 1]], tree: [['#232f12', '#3a4a1c', '#5b6c2b', '#87923f'], ['#2a3013', '#4a4f20', '#73702e', '#a59a48'], ['#1c2b14', '#2f4720', '#4c682f', '#75893f']], wood: '#2f3a18', grass: 'rgba(40,50,16,.34)', road: '#c7a873', rut: 'rgba(104,74,38,.42)', light: [255, 232, 160], dark: [18, 24, 14] },
+    automne: { base: '#6c6636', blot: ['#5f5e2e', '#79703c', '#665b30', '#847a45'], crops: [['#5a4527', 2, 0], ['#66502d', 2, 0], ['#8a7434', 1, 0, 1], ['#656a30', 1, 0], ['#737036', 0, 0], ['#4f3e24', 2, 0], ['#9c8338', 1, 0, 1], ['#5d6530', 1, 0]], tree: [['#3a2810', '#6a4417', '#96661f', '#bf8c33'], ['#33240f', '#5c3315', '#87491c', '#ad692a'], ['#2a2f14', '#454b20', '#686a2d', '#8f8740']], wood: '#42361a', grass: 'rgba(56,50,20,.36)', road: '#a98c5e', rut: 'rgba(72,50,26,.5)', light: [255, 224, 160], dark: [26, 22, 14] },
     hiver: { base: '#dcdfde', blot: ['#cfd5d7', '#eceeee', '#d6d6cd', '#e4e8e8'], crops: [['#e8ebeb', 1, 0], ['#d3d4cc', 2, 0], ['#dcd8ca', 1, 0], ['#eff1f1', 0, 0], ['#cbcfcc', 2, 0], ['#e2e5e4', 1, 0]], tree: [['#4b463c', '#6a6355', '#8b8474', '#f4f6f6']], wood: '#a3a295', grass: 'rgba(120,112,84,.42)', road: '#c3b79c', rut: 'rgba(98,82,58,.45)', light: [255, 252, 240], dark: [62, 76, 98] }
   };
 
   // ---------- Images du décor ----------
-  const K = 1.3; // pixels par mètre des images
+  const K = 1.8; // pixels par mètre des images
   const lib = {};
   function finish(c, line) { // ombre du côté sud-est et contour fin
     const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, 0, c.width, c.height); q.addColorStop(0, 'rgba(255,240,190,.2)'); q.addColorStop(.5, 'rgba(255,240,190,0)'); q.addColorStop(1, 'rgba(20,18,30,.3)'); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over';
@@ -28,7 +28,7 @@
       g.strokeStyle = '#3c2c1a'; g.lineWidth = r * .2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r * .9); g.stroke();
       const b = []; for (let i = 0; i < 17; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * r * .8; b.push([Math.cos(a) * d, -r * 1.35 + Math.sin(a) * d * .82, r * (.34 + R() * .2)]); }
       for (const [k, c] of T.entries()) { g.fillStyle = c; for (const [x, y, q] of b) { if (k > 1 && x * .6 + y + r * 1.35 > r * (k === 2 ? .35 : -.12)) continue; g.beginPath(); g.arc(x - k * r * .05, y - k * r * .06, q * (1.06 - k * .22), 0, 7); g.fill(); } }
-      for (let i = 0; i < 90; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * r * .98, x = Math.cos(a) * d, y = -r * 1.35 + Math.sin(a) * d * .85; g.fillStyle = x + y + r * 1.35 < 0 ? T[3] : T[0]; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, r * .05 + R() * r * .05, 0, 7); g.fill(); } g.globalAlpha = 1;
+      for (let i = 0; i < 230; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * r * .98, x = Math.cos(a) * d, y = -r * 1.35 + Math.sin(a) * d * .85; const e = x + y + r * 1.35; g.fillStyle = e < -r * .35 ? T[3] : e < r * .2 ? T[2] : T[0]; g.globalAlpha = e < -r * .55 ? .8 : .5; g.beginPath(); g.ellipse(x, y, r * .045 + R() * r * .05, r * .03 + R() * r * .035, R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
     }, 'rgba(24,30,12,.55)'), .5);
   }
   function bare(T, r) {
@@ -183,15 +183,16 @@
     g.drawImage(D.ground, 0, 0, M.W, M.H);
     for (const t of D.strips) if (hit(t.b, 4)) { trace(g, t.p); g.closePath(); g.globalAlpha = D.snow ? .6 : t.c[3] ? .92 : .74; g.fillStyle = t.c[0]; g.fill(); if (t.c[3]) { g.save(); g.clip(); g.strokeStyle = 'rgba(92,56,10,.4)'; g.lineWidth = 12; g.stroke(); g.restore(); } // blés mûrs : bord dans l'ombre
       g.globalAlpha = 1; g.strokeStyle = D.snow ? 'rgba(110,105,90,.16)' : 'rgba(78,74,34,.17)'; g.lineWidth = 2.2; g.stroke(); }
+    if (s >= .5) for (const t of D.strips) if (hit(t.b, 4)) matiere(g, t, x0, y0, x1, y1, s);
     // sillons, calculés parallèles à chaque lanière
     const ink = [[], []]; for (const t of D.strips) if (t.c[1] && hit(t.b, 0)) {
       const c = Math.cos(t.a), n = Math.sin(t.a), pr = t.p.map(a => -a[0] * n + a[1] * c), step = (t.c[1] === 2 ? 6.5 : 9) * (s < .3 ? 2 : 1); g.strokeStyle = t.c[1] === 2 ? (D.snow ? 'rgba(92,80,60,.36)' : 'rgba(66,44,22,.2)') : D.snow ? 'rgba(150,140,110,.26)' : 'rgba(96,80,34,.12)'; g.lineWidth = t.c[1] === 2 ? 2.4 : 1.8; g.beginPath();
       for (let d = Math.ceil(Math.min(...pr) / step) * step; d < Math.max(...pr); d += step) { let a = -1e9, b = 1e9; const ox = -n * d, oy = c * d; const P4 = [...t.p.map((p, i) => [p, t.p[(i + 1) % t.p.length]])]; const cx = (t.b[0] + t.b[2]) / 2, cy = (t.b[1] + t.b[3]) / 2;
         for (const [p, q] of P4) { let ex = -(q[1] - p[1]), ey = q[0] - p[0]; if ((cx - p[0]) * ex + (cy - p[1]) * ey < 0) { ex = -ex; ey = -ey; } const den = c * ex + n * ey, num = (p[0] - ox) * ex + (p[1] - oy) * ey; if (Math.abs(den) < 1e-6) { if (num > 0) { b = -1e9; } continue; } const u = num / den; if (den > 0) a = Math.max(a, u); else b = Math.min(b, u); }
-        if (b > a) { g.moveTo(ox + c * a, oy + n * a); g.lineTo(ox + c * b, oy + n * b); } } g.stroke(); }
+        if (b > a) { g.moveTo(ox + c * a, oy + n * a); g.lineTo(ox + c * b, oy + n * b); } } g.stroke(); if (s >= .5) { g.save(); g.translate(-1.6, -1.8); g.strokeStyle = D.snow ? 'rgba(255,255,255,.4)' : t.c[3] ? 'rgba(255,232,140,.3)' : 'rgba(236,214,150,.13)'; g.lineWidth = 1.5; g.stroke(); g.restore(); } }
     // touffes d'herbe, reproductibles d'un carreau à l'autre
     if (s > .3) { g.strokeStyle = P.grass; g.lineWidth = 1.3; g.beginPath(); for (let j = Math.floor(y0 / 13); j < y1 / 13; j++) for (let i = Math.floor(x0 / 15); i < x1 / 15; i++) { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5; const f = v - Math.floor(v); if (f > .5) continue; const x = i * 15 + f * 26, y = j * 13 + (f * 97 % 1) * 13; g.moveTo(x, y); g.lineTo(x - 1.6, y - 4.5 - f * 4); g.moveTo(x + 1, y); g.lineTo(x + 2.6, y - 4 - f * 5); } g.stroke(); }
-    for (const wd of M.WOODS) { trace(g, wd.p); g.closePath(); g.fillStyle = P.wood; g.globalAlpha = .7; g.fill(); g.globalAlpha = 1; }
+    for (const wd of M.WOODS) { g.save(); g.translate(16, 14); trace(g, wd.p); g.closePath(); for (const [l, a] of [[74, .05], [48, .07], [24, .1]]) { g.strokeStyle = D.snow ? `rgba(70,84,110,${a})` : `rgba(20,24,8,${a * 1.5})`; g.lineWidth = l; g.stroke(); } g.restore(); trace(g, wd.p); g.closePath(); g.fillStyle = P.wood; g.globalAlpha = .7; g.fill(); g.globalAlpha = 1; }
     for (const v of M.VILLAGES) if (hit([v.x - v.r * 1.3, v.y - v.r * 1.3, v.x + v.r * 1.3, v.y + v.r * 1.3], 0)) { const q = g.createRadialGradient(v.x, v.y, v.r * .3, v.x, v.y, v.r * 1.2); q.addColorStop(0, D.snow ? 'rgba(178,166,142,.75)' : 'rgba(188,168,118,.75)'); q.addColorStop(1, 'rgba(150,150,90,0)'); g.fillStyle = q; g.beginPath(); g.arc(v.x, v.y, v.r * 1.2, 0, 7); g.fill(); }
     for (const p of D.plots) if (hit([p.x - 90, p.y - 90, p.x + 90, p.y + 90], 0)) { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.k ? (D.snow ? '#dfe3e2' : '#8d9b55') : D.snow ? '#cfccc0' : '#8f7a4c'; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); if (!p.k) { for (let u = -p.h / 2 + 5; u < p.h / 2 - 2; u += 7) { g.fillStyle = D.snow ? 'rgba(245,247,247,.7)' : ['#7f9a4a', '#a0a452', '#6f8a45'][Math.abs(u | 0) % 3]; g.fillRect(-p.w / 2 + 4, u, p.w - 8, 3.4); } } if (p.wall) { g.strokeStyle = 'rgba(30,26,18,.35)'; g.lineWidth = 5; g.strokeRect(-p.w / 2 + 2.5, -p.h / 2 + 2.5, p.w, p.h); g.strokeStyle = '#cbbf9f'; g.lineWidth = 3.6; g.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h); g.strokeStyle = D.snow ? '#f7f9f9' : '#e6dcc0'; g.lineWidth = 1.4; g.strokeRect(-p.w / 2, -p.h / 2 - .8, p.w, p.h); } g.restore(); }
     g.save(); g.scale(6, 6); g.fillStyle = g.createPattern(wash || mkWash(), 'repeat'); g.fillRect(x0 / 6, y0 / 6, w / 6, h / 6); g.restore();
@@ -199,10 +200,12 @@
     if (s > .3) { g.strokeStyle = D.snow ? 'rgba(60,72,92,.2)' : 'rgba(64,48,22,.2)'; g.lineWidth = 1.5; g.beginPath(); for (const o of near('h', x0 - 30, y0 - 30, x1 + 30, y1 + 30)) { const l = 9 + 12 * o[4]; g.moveTo(o[0], o[1]); g.lineTo(o[0] - o[2] * l, o[1] - o[3] * l); } g.stroke(); }
     if (VUE.F === 1) for (const b of [0, 1]) { g.strokeStyle = b ? 'rgba(98,62,26,.42)' : 'rgba(98,62,26,.24)'; g.lineWidth = b ? 3 : 2; g.beginPath(); for (const o of near('c', x0 - 90, y0 - 90, x1 + 90, y1 + 90)) if (o[4] === b) { g.moveTo(o[0], o[1]); g.lineTo(o[2], o[3]); } g.stroke(); }
     // cours d'eau : berge, eau profonde, reflets
-    for (const r of M.RIVERS) for (const [c, l] of D.snow ? [['rgba(96,88,70,.5)', 26], ['#f2f4f4', 15], ['#7d97a6', 0], ['#93acb8', -r.w * .35], ['rgba(232,243,246,.55)', -r.w * .8]] : [['rgba(66,72,34,.55)', 26], ['#b9ab7a', 9], ['#4a7388', 0], ['#55829a', -r.w * .3], ['#5f8ea4', -r.w * .62]]) { bend(g, r.p); g.strokeStyle = c; g.lineWidth = Math.max(3, r.w + l); g.stroke(); }
+    for (const r of M.RIVERS) for (const [c, l] of D.snow ? [['rgba(96,88,70,.5)', 26], ['#f2f4f4', 15], ['#7d97a6', 0], ['#93acb8', -r.w * .35], ['rgba(232,243,246,.55)', -r.w * .8]] : [['rgba(66,72,34,.55)', 26], ['#b9ab7a', 9], ['#3a5f6c', 0], ['#45727f', -r.w * .28], ['#528492', -r.w * .55], ['#629aa6', -r.w * .82]]) { bend(g, r.p); g.strokeStyle = c; g.lineWidth = Math.max(3, r.w + l); g.stroke(); }
+    if (s >= 1) for (const r of M.RIVERS) rive(g, r, x0, y0, x1, y1);
     for (const r of M.ROADS) { bend(g, r.p); g.strokeStyle = 'rgba(74,58,28,.42)'; g.lineWidth = r.main ? 34 : 20; g.stroke(); }
     for (const r of M.ROADS) { bend(g, r.p); g.strokeStyle = P.road; g.lineWidth = r.main ? 26 : 14; g.stroke(); }
     for (const r of M.ROADS) { bend(g, r.p); g.strokeStyle = P.rut; g.lineWidth = r.main ? 15 : 8; g.stroke(); g.strokeStyle = P.road; g.lineWidth = r.main ? 11 : 5; g.stroke(); }
+    if (s >= 1) for (const r of M.ROADS) chemin(g, r, x0, y0, x1, y1);
     for (const b of D.bridges) if (hit([b.x, b.y, b.x, b.y], 160)) { const l = b.w / 2 + 22, q = b.m ? 17 : 11; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = 'rgba(20,30,35,.4)'; g.fillRect(-l, -q + 5, l * 2, q * 2 + 5); g.fillStyle = '#c9bb98'; g.fillRect(-l, -q, l * 2, q * 2); g.fillStyle = P.road; g.fillRect(-l - 10, -q + 5, l * 2 + 20, q * 2 - 10); g.fillStyle = '#e8dcbd'; g.fillRect(-l, -q, l * 2, 3.5); g.fillRect(-l, q - 3.5, l * 2, 3.5); g.fillStyle = 'rgba(60,46,28,.5)'; for (let u = -l; u < l; u += 11) { g.fillRect(u, -q, 1.2, 3.5); g.fillRect(u, q - 3.5, 1.2, 3.5); } g.restore(); }
     for (const t of M.SC.works || []) works(g, t);
     for (const k in D.dec) if (k[0] === 'k') { const [i, j] = k.slice(1).split(',').map(Number); if (hit([i * 500, j * 500, i * 500 + 500, j * 500 + 500], 40)) for (const d of D.dec[k]) stamp(g, d); }
@@ -211,6 +214,32 @@
     for (const [y, x, p, z] of it) if (p.s) { g.save(); g.transform(z, 0, -.62 * z, -p.len * z, x, y); g.drawImage(p.s, 0, 0, p.s.width, p.s.height, -p.w / 2, -(p.h - p.foot), p.w, p.h); g.restore(); }
     for (const [y, x, p, z] of it) g.drawImage(p.c, x - p.w / 2 * z, y - (p.h - p.foot) * z / VUE.F, p.w * z, p.h * z / VUE.F); // debout : allongés pour paraître droits une fois la vue inclinée
     g.setTransform(1, 0, 0, 1, 0, 0); if (!grain) mkGrain(); g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, w * s, h * s);
+  }
+  // Tirages reproductibles d'un carreau à l'autre : la même graine donne toujours le même brin au même endroit
+  const tir = n => { let q = Math.floor(Math.abs(Math.sin(n) * 43758.5453) % 1 * 2147483000) + 1; return () => (q = q * 16807 % 2147483647) / 2147483647; };
+  function matiere(g, t, x0, y0, x1, y1, s) { // épis, chaume, mottes ou fleurs selon la culture, puis un liseré d'herbe autour du champ
+    const pas = 46, a = Math.max(t.b[0], x0 - pas), b = Math.min(t.b[2], x1 + pas), c = Math.max(t.b[1], y0 - pas), d = Math.min(t.b[3], y1 + pas), ble = t.c[3], lab = t.c[1] === 2, pre = !t.c[1];
+    const C = D.snow ? [['rgba(120,112,92,.3)', 1], ['rgba(255,255,255,.55)', 2]] : ble ? [['rgba(120,76,14,.3)', 1], ['rgba(255,226,120,.42)', 1], ['rgba(166,116,24,.28)', 2]] : lab ? [['rgba(44,28,12,.3)', 2], ['rgba(190,154,104,.22)', 2]] : pre ? [['rgba(40,56,18,.3)', 1], ['rgba(190,200,96,.3)', 1], ['rgba(250,240,200,.65)', 3], ['rgba(214,84,52,.6)', 3]] : [['rgba(44,56,18,.28)', 1], ['rgba(178,184,84,.28)', 1]];
+    g.save(); trace(g, t.p); g.closePath(); g.clip(); const co = Math.cos(t.a), si = Math.sin(t.a);
+    for (const [k, [col, sorte]] of C.entries()) { if (s < 1 && sorte === 1) continue; /* de loin, les brins ne se voient pas */ g.fillStyle = g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath();
+      for (let j = Math.floor(c / pas); j * pas < d; j++) for (let i = Math.floor(a / pas); i * pas < b; i++) { const q = tir(i * 12.9898 + j * 78.233 + k * 37.7), n = sorte === 3 ? (q() < .3 ? 7 : 0) : s < 1 ? 4 : ble ? 9 : 6; for (let m = 0; m < n; m++) { const x = (i + q()) * pas, y = (j + q()) * pas, l = 2.4 + q() * 4.5; if (sorte === 1) { g.moveTo(x, y); g.lineTo(x + co * l * .5 - si * l * .4, y - l); } else { const r = sorte === 3 ? 1.6 : 1 + q() * 1.7; g.moveTo(x + r, y); g.ellipse(x, y, r * 1.4, r, 0, 0, 7); } } }
+      sorte === 1 ? g.stroke() : g.fill(); }
+    trace(g, t.p); g.closePath(); g.strokeStyle = D.snow ? 'rgba(130,124,104,.22)' : 'rgba(74,86,32,.5)'; g.lineWidth = 9; g.stroke(); g.strokeStyle = D.snow ? 'rgba(255,255,255,.4)' : 'rgba(150,158,70,.4)'; g.lineWidth = 3.5; g.stroke(); g.restore();
+  }
+  // semis le long d'une ligne : f(x, y, tangente, tirage)
+  function semis(p, pas, x0, y0, x1, y1, f) { for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / l, n = (b[1] - a[1]) / l; for (let d = Math.min(70, l / 3); d < l - Math.min(70, l / 3); d += pas) { const x = a[0] + c * d, y = a[1] + n * d; if (x > x0 - 50 && x < x1 + 50 && y > y0 - 50 && y < y1 + 50) f(x, y, c, n, tir(x * .71 + y * 1.37)); } } }
+  function chemin(g, r, x0, y0, x1, y1) { // herbe au milieu, cailloux, flaques et bas-côtés irréguliers
+    const w = r.main ? 13 : 7; semis(r.p, 11, x0, y0, x1, y1, (x, y, c, n, q) => {
+      for (const e of [-1, 1]) { const o = (w + 1 + q() * 5) * e; g.fillStyle = D.snow ? 'rgba(236,240,240,.8)' : q() < .5 ? 'rgba(96,104,42,.55)' : 'rgba(128,132,60,.5)'; g.beginPath(); g.ellipse(x - n * o + q() * 6, y + c * o, 3 + q() * 4, 2 + q() * 2.6, Math.atan2(n, c), 0, 7); g.fill(); }
+      if (!r.main && q() < .75) { g.fillStyle = D.snow ? 'rgba(240,243,243,.7)' : 'rgba(112,116,52,.5)'; g.beginPath(); g.ellipse(x, y, 5, 1.4, Math.atan2(n, c), 0, 7); g.fill(); }
+      for (let i = 0; i < 2; i++) { const o = (q() - .5) * w * 1.7, u = q() * 10; g.fillStyle = q() < .5 ? 'rgba(70,50,26,.3)' : 'rgba(255,240,205,.4)'; g.fillRect(x + c * u - n * o, y + n * u + c * o, 1.6, 1.2); }
+      if (D.sc.meteo !== 'clair' && q() < .06) { g.save(); g.translate(x - n * w * .35, y + c * w * .35); g.rotate(Math.atan2(n, c)); g.fillStyle = 'rgba(66,60,48,.55)'; g.beginPath(); g.ellipse(0, 0, 10, 3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(196,212,220,.6)'; g.beginPath(); g.ellipse(-1, -.6, 7, 1.7, 0, 0, 7); g.fill(); g.restore(); } });
+  }
+  function rive(g, r, x0, y0, x1, y1) { // courant, rides claires, roseaux et grève
+    semis(r.p, 15, x0, y0, x1, y1, (x, y, c, n, q) => { const h = r.w / 2, t = Math.atan2(n, c);
+      for (let i = 0; i < 2; i++) { const o = (q() - .5) * r.w * .78, l = 7 + q() * 13; g.strokeStyle = q() < .5 ? 'rgba(214,236,238,.34)' : 'rgba(20,46,56,.26)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - n * o, y + c * o); g.quadraticCurveTo(x - n * o + c * l * .5 - n * 1.6, y + c * o + n * l * .5 + c * 1.6, x - n * o + c * l, y + c * o + n * l); g.stroke(); }
+      for (const e of [-1, 1]) { if (q() < .5) { g.fillStyle = D.snow ? 'rgba(250,252,252,.85)' : 'rgba(206,190,140,.6)'; g.beginPath(); g.ellipse(x - n * (h + 3) * e, y + c * (h + 3) * e, 6 + q() * 5, 2.4, t, 0, 7); g.fill(); }
+        if (q() < .42) { const X = x - n * (h - 1) * e, Y = y + c * (h - 1) * e; g.strokeStyle = D.snow ? 'rgba(134,120,84,.8)' : q() < .5 ? 'rgba(70,92,36,.9)' : 'rgba(134,146,62,.9)'; g.lineWidth = 1.4; g.beginPath(); for (let i = 0; i < 5; i++) { const u = X + (q() - .5) * 11, v = Y + (q() - .5) * 4; g.moveTo(u, v); g.lineTo(u + (q() - .5) * 3, v - 7 - q() * 7); } g.stroke(); } } });
   }
   let wash = null; function mkWash() { // touches de pinceau larges, sans couture, qui fondent les champs entre eux
     const N = 320, c = cv(N, N), g = c.getContext('2d'); let s = 77; const Q = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -229,7 +258,7 @@
   }
 
   // ---------- Carreaux ----------
-  const LV = [{ s: .5, m: 1000 }, { s: 1, m: 500 }]; let tiles0 = new Map(), base = null, tick = 0;
+  const LV = [{ s: .5, m: 1000 }, { s: 1, m: 500 }, { s: 1.7, m: 500 }]; let tiles0 = new Map(), base = null, tick = 0;
   function build() { VUE.build(); describe(); for (const t of tiles0.values()) VUE.free(t); tiles0 = new Map(); base = cv(M.W * S0, M.H * S0); paint(base.getContext('2d'), 0, 0, M.W, M.H, S0); return base; }
   function decal(d) { // ajoute la trace aux carreaux déjà peints et la garde pour les suivants
     if (!D) return; const k = 'k' + (d.x / 500 | 0) + ',' + (d.y / 500 | 0), l = D.dec[k] || (D.dec[k] = []); if (l.length > 160) return; l.push(d);
@@ -237,13 +266,13 @@
     for (const t of tiles0.values()) if (d.x > t.x - 20 && d.y > t.y - 20 && d.x < t.x + t.m + 20 && d.y < t.y + t.m + 20) on(t.c, t.x, t.y, t.s);
   }
   let gen = 0; function draw3(g, cam, vw, vh, dpr, A) { // vue inclinée : choisit et peint les carreaux visibles, puis les pose sur le relief
-    const need = cam.z * dpr, L = need > .5 ? LV[1] : need > .27 ? LV[0] : null; tick++; if (gen !== VUE.gen) { gen = VUE.gen; for (const t of tiles0.values()) t.g = null; }
+    const need = cam.z * dpr, L = need > 1 && !VUE.lent ? LV[2] : need > .5 ? LV[1] : need > .27 ? LV[0] : null; tick++; if (gen !== VUE.gen) { gen = VUE.gen; for (const t of tiles0.values()) t.g = null; }
     if (!L) return VUE.draw(g, base, S0, null, dpr, A);
     const c = [[0, 60], [vw, 60], [0, vh], [vw, vh], [vw / 2, 60], [vw / 2, vh]].map(p => VUE.inv(p[0], p[1])), X = c.map(p => p[0]), Y = c.map(p => p[1]), at = (v, m) => clamp(Math.floor(v / L.m), 0, Math.ceil(m / L.m) - 1), x0 = at(Math.min(...X) - 60, M.W), x1 = at(Math.max(...X) + 60, M.W), y0 = at(Math.min(...Y) - 120, M.H), y1 = at(Math.max(...Y) + 160, M.H), vis = [], todo = [], t0 = performance.now();
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const k = L.s + ':' + i + ',' + j, t = tiles0.get(k), x = i * L.m, y = j * L.m; if (t) { t.t = tick; vis.push(t); } else todo.push([Math.hypot(x + L.m / 2 - cam.x, y + L.m / 2 - cam.y), k, x, y]); }
     todo.sort((a, b) => a[0] - b[0]); for (const [, k, x, y] of todo) { const w = Math.min(L.m, M.W - x), h = Math.min(L.m, M.H - y), q = cv(w * L.s, h * L.s), t = { c: q, x, y, w, h, m: L.m, s: L.s, t: tick }; paint(q.getContext('2d'), x, y, w, h, L.s); tiles0.set(k, t); vis.push(t); if (performance.now() - t0 > 7) break; }
     VUE.draw(g, base, S0, vis, dpr, A);
-    if (tiles0.size > 84) { const o = [...tiles0].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < o.length - 72; i++) { if (o[i][1].t === tick) break; VUE.free(o[i][1]); tiles0.delete(o[i][0]); } }
+    const gros = [...tiles0.values()].filter(t => t.s > 1.5).length, max = 84 - gros; if (tiles0.size > max) { const o = [...tiles0].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < o.length - max + 10; i++) { if (o[i][1].t === tick) break; VUE.free(o[i][1]); tiles0.delete(o[i][0]); } }
   }
   function draw(g, cam, vw, vh, dpr, A) {
     if (VUE.on) return draw3(g, cam, vw, vh, dpr, A);

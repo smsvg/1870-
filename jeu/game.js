@@ -200,7 +200,7 @@
       const allC = us.every(q => q.corps === u.corps);
       const noms = { inf: 'bataillons', cav: 'régiments', art: 'groupes', mit: 'groupes' }, title = one || bri ? (u.type === 'gen' ? 'Général ' : u.sk != null ? 'Tirailleurs, ' : (u.type === 'inf' || u.type === 'cav') && /^[A-ZÉ]/.test(u.name) && M.label(u).startsWith('la brigade') ? 'Brigade ' : '') + u.name + (one && u.bt ? ', ' + u.bt : '') : allC ? C.name + ', ' + us.length + ' unités' : us.length + ' unités';
       const val = q => q.type === 'art' || q.type === 'mit' ? Math.round(q.men / 25) + ' pièces' : nf(q.men) + ' h.';
-      const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), abr = M.abrite(u) ? 'retranché' : M.work(u.x, u.y) === 2 ? 'mur crénelé' : M.work(u.x, u.y) ? 'tranchée' : cov === 2 ? 'village' : cov === 1 ? 'bois' : u.still > 20 && u.type === 'inf' ? 'à plat ventre' : 'à découvert', flk = u.flk > G.t - 6;
+      const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), cvr = Math.round((1 - M.terrain(u)) * 100), eff = !own || u.type === 'gen' || !cvr ? '' : cvr > 0 ? ' −' + cvr + ' % de pertes' : ' +' + -cvr + ' % de pertes', abr = M.work(u.x, u.y) ? (M.work(u.x, u.y) === 2 ? 'mur crénelé' : 'tranchée') : (cov === 2 ? 'village' : cov === 1 ? 'bois' : cov ? 'à découvert' : M.abrite(u) ? 'tranchée' : 'plaine') + eff + (M.abrite(u) && cov ? ', retranché' : ''), flk = u.flk > G.t - 6;
       const genre = NOM[u.type] + (bri ? ', ' + us.length + ' ' + (u.type === 'inf' && !/taillon/.test(u.bt) ? 'régiments' : noms[u.type]) : '') + (C.name === NOM[u.type] ? '' : ', ' + C.name);
       const sub = one || bri ? (own ? (flk ? 'Pris de flanc ! ' : '') + doing(u) + (u.type === 'gen' ? '' : ' · ' + abr) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') + ' · ' + genre : genre + ' (' + C.chief + ')') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Touche la carte pour les déplacer en ligne';
       const fos = us.filter(q => q.type !== 'gen' && q.sk == null), fo1 = fos.length && fos.every(q => (q.fn || q.fo || 'ligne') === (fos[0].fn || fos[0].fo || 'ligne')) ? fos[0].fn || fos[0].fo || 'ligne' : '', dg = us.filter(M.creuse), dg1 = dg.length && dg.every(q => q.tr);
@@ -253,7 +253,7 @@
     <li><b>Les flancs :</b> une ligne ne tire que devant elle et pivote lentement. Prise de côté ou de dos, elle perd son moral deux à trois fois plus vite.</li>
     <li><b>La charge :</b> elle brise un ennemi ébranlé, pris de flanc ou des canons. De face contre une ligne fraîche, elle échoue souvent : use-la d\u2019abord par le feu. Une troupe qui charge ne tire pas, s\u2019essouffle vite et se replie après vingt minutes sans décision. L\u2019infanterie charge à moins de 900 m, la cavalerie à moins de 2 300 m.</li>
     <li><b>La forme :</b> courir et charger épuise. Une troupe fatiguée tire moins, avance moins et cède plus tôt.</li>
-    <li><b>Le terrain :</b> bois, villages et positions tenues protègent. Les hauteurs aident à voir et à tirer. Dans une tranchée ou derrière un mur crénelé, une troupe immobile perd presque moitié moins d\u2019hommes.</li>
+    <li><b>Le terrain :</b> bois, villages et positions tenues protègent. Les hauteurs aident à voir et à tirer. L\u2019infanterie perd moitié moins d\u2019hommes en forêt, et encore moins dans un village. Les canons et les cavaliers y gagnent un peu. En plaine, tout le monde perd 15 % d\u2019hommes en plus, sauf dans une tranchée ou derrière un mur crénelé. En normal et en difficile, l\u2019ennemi change aussi de formation et se retranche.</li>
     <li><b>Les faits d\u2019armes :</b> à certaines heures, un bouton doré ★ propose un épisode célèbre. Il ne sert qu\u2019une fois. L\u2019adversaire a les siens.</li>
     <li><b>Les tirailleurs :</b> détache-les pour éclairer et user l\u2019ennemi. Ils craignent peu le feu.</li>
     <li><b>Le général :</b> dans son cercle, les ordres sont immédiats et le moral remonte. Loin de lui, il faut attendre l\u2019estafette, surtout côté français.</li></ul>
@@ -347,8 +347,12 @@
   const aim = {}, burn = {}; // villages touchés par les obus : ils finissent par brûler
   function impact(x, y, air) {
     fx.push({ k: 'glow', x, y, z: air ? 60 : 0, t: 0, max: .22, r: 90 }); if (air) { puff(x, y, 34, 2.6, .9, 'b', 60); for (let i = 0; i < 6; i++) fx.push({ k: 'grain', x, y, z: 60, t: 0, max: .5, vx: rn(260), vy: rn(120), vz: -60 }); return; }
-    for (let i = 0; i < 3; i++) puff(x + rn(40), y + rn(24), 30, 1.7, .9, 't'); puff(x, y, 34, 3.2, .5); for (let i = 0; i < 9; i++) fx.push({ k: 'grain', x, y, z: 0, t: 0, max: .7, vx: rn(230), vy: rn(110), vz: 130 + Math.random() * 150 });
+    for (let i = 0; i < 3; i++) puff(x + rn(40), y + rn(24), 30, 1.7, .9, 't'); puff(x, y, 34, 3.2, .5); for (let i = 0; i < 4; i++) puff(x, y, 16 + i * 5, 1.1 + i * .25, .85, sc.season === 'hiver' ? 'b' : 't', 26 + i * 30); if (cam.z > .11) for (let i = 0; i < 7; i++) { const a = i * .9; puff(x + Math.cos(a) * 58, y + Math.sin(a) * 40, 15, 1.4, .4, sc.season === 'hiver' ? 'b' : 't'); } for (let i = 0; i < 9; i++) fx.push({ k: 'grain', x, y, z: 0, t: 0, max: .7, vx: rn(230), vy: rn(110), vz: 130 + Math.random() * 150 });
     if (Math.random() < .5) MAP.decal({ k: 'trou', x, y, r: 9 + Math.random() * 7 }); for (const v of M.VILLAGES) if (Math.hypot(v.x - x, v.y - y) < v.r * 1.15) burn[v.id] = (burn[v.id] || 0) + 1;
+  }
+  let vieT = 0; function vie(dt) { // cheminées des villages épargnés, poussière des colonnes en marche
+    vieT += dt; if (vieT < .5 || calm || cam.z < .085 || fx.length > 380) return; vieT = 0; const L = MAP.houses; for (let i = 0; i < 3 && L.length; i++) { const b = L[Math.random() * L.length | 0], p = pr(b[0], b[1]); if (p[0] < 0 || p[1] < 60 || p[0] > vw || p[1] > vh) continue; fx.push({ k: 'puff', up: 1, c: 'b', v: i, x: b[0] + rn(20), y: b[1] - 6, z: 62, r: 7, t: 0, max: 5, a: .3 }); }
+    if (sc.season === 'ete' && sc.meteo !== 'pluie') for (const u of G.units) if (u.moving && u.type === 'inf' && M.act(u) && (u.vis || u.side === G.player) && Math.random() < (u.fo === 'col' || u.run ? .7 : .25)) puff(u.x - Math.cos(u.dir) * 60 + rn(80), u.y - Math.sin(u.dir) * 60 + rn(60), 22, 2.6, .24, 't');
   }
   let fireT = 0; function fires(dt) { // colonnes de fumée noire au-dessus des villages bombardés
     fireT += dt; if (fireT < .16) return; fireT = 0; for (const v of M.VILLAGES) { const n = Math.min(6, ((burn[v.id] || 0) - 10) / 9 | 0); for (let i = 0; i < n; i++) if (Math.random() < .55) { const a = i * 2.4 + v.x, d = v.r * (.25 + i * .1), x = v.x + Math.cos(a) * d, y = v.y + Math.sin(a) * d * .8; if (fx.length < 520) { fx.push({ k: 'puff', up: 1, c: 'n', v: Math.random() * 4 | 0, x: x + rn(14), y, z: 24, r: 26, t: 0, max: 5.5, a: .62 }); fx.push({ k: 'flame', x: x + rn(26), y: y + rn(8), z: 14, t: 0, max: .45, r: 26 + Math.random() * 22 }); } } }
@@ -476,9 +480,24 @@
   }
   // de plus près, un socle à la couleur du camp sous chaque bataillon
   const CAMPC = { F: '#d8232f', P: '#1f63c8' };
-  function socle(u, s) {
-    const w = M.width(u) * .94 / 2 + 6; g.lineCap = 'butt'; const e = Math.max(12, Math.min(26, 150 * cam.z)); if (u.st === 'rout') g.globalAlpha = .5;
-    for (const [c, l, d] of [[s ? '#ffe27a' : 'rgba(20,16,12,.85)', e + 5, 2.5], [s ? '#fff6cf' : '#fffaf0', e + 2, 1], [CAMPC[u.side], e, 0]]) { g.strokeStyle = c; g.lineWidth = l; front(u.x, u.y, w + d / cam.z, u.dir); g.stroke(); } g.globalAlpha = 1;
+  function socle(u, s) { // tapis de couleur en perspective : ombre portée, dégradé de l'avant vers l'arrière, filet clair, galon doré si choisi
+    const w = M.width(u) * .94 / 2 + 6, h = Math.max(7 / cam.z, Math.min(13 / cam.z, 78)), c = Math.cos(u.dir), n = Math.sin(u.dir), q = (a, b) => pr(u.x + c * a - n * b, u.y + n * a + c * b);
+    const P = [q(h, -w), q(h, w), q(-h, w), q(-h, -w)], tr = (dx, dy) => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0] + dx, p[1] + dy) : g.moveTo(p[0] + dx, p[1] + dy)); g.closePath(); };
+    const a = q(h, 0), b = q(-h, 0), [vif, fonce] = TAPIS[u.side], al = u.st === 'rout' ? .5 : 1; g.lineJoin = 'round'; g.setLineDash([]);
+    g.globalAlpha = .34 * al; g.fillStyle = '#0c0a08'; tr(3.5, 4.5); g.fill();
+    const d = g.createLinearGradient(a[0], a[1], b[0], b[1]); d.addColorStop(0, vif); d.addColorStop(1, fonce); g.globalAlpha = .9 * al; g.fillStyle = d; tr(0, 0); g.fill();
+    g.globalAlpha = al; g.strokeStyle = s ? '#ffe27a' : 'rgba(16,12,9,.85)'; g.lineWidth = s ? 5.5 : 3.6; g.stroke(); g.strokeStyle = s ? '#fff8dc' : '#fbf4e2'; g.lineWidth = s ? 2 : 1.5; g.stroke();
+    // le côté de l'ennemi porte un galon plus clair : on voit d'un coup d'œil où regarde la troupe
+    g.strokeStyle = s ? '#fff' : 'rgba(255,240,196,.95)'; g.lineWidth = 3; g.beginPath(); g.moveTo(P[0][0], P[0][1]); g.lineTo(P[1][0], P[1][1]); g.stroke(); g.globalAlpha = 1;
+  }
+  const TAPIS = { F: ['#ff4650', '#c41c28'], P: ['#4690ff', '#1a52ae'] };
+  // drapeau du bataillon, planté au milieu des hommes et visible d'assez près
+  function drapeau(u, k) {
+    const e = M.width(u) * .4 * (Math.sin(u.dir) > 0 ? -1 : 1), p = pr(u.x + Math.sin(u.dir) * e, u.y - Math.cos(u.dir) * e), t = performance.now() / 230 + u.id, H = 58 * k, w = 25 * k, h = 16 * k, x = p[0], y = p[1] - H; if (x < -30 || x > vw + 30) return;
+    const C = u.side === 'F' ? ['#27468f', '#f4efe2', '#c62b36'] : /bavaro/.test(u.name) ? ['#4a86bd', '#f4efe2', '#4a86bd'] : ['#17171b', '#f4efe2', '#17171b'], o = i => (calm ? 0 : Math.sin(t - i * 1.1) * 1.7 * k * (i / 4 + .15)), N = 6;
+    g.lineCap = 'round'; g.strokeStyle = '#2a1c0c'; g.lineWidth = Math.max(1.2, 1.9 * k); g.beginPath(); g.moveTo(x, p[1]); g.lineTo(x, y - 3 * k); g.stroke(); g.fillStyle = '#e8c45a'; g.beginPath(); g.arc(x, y - 4 * k, 1.7 * k, 0, 7); g.fill();
+    for (let i = 0; i < N; i++) { const a = x + w * i / N, b = w / N + .5, y0 = y + o(i), y1 = y + o(i + 1); if (u.side === 'F') { g.fillStyle = C[i * 3 / N | 0]; g.beginPath(); g.moveTo(a, y0); g.lineTo(a + b, y1); g.lineTo(a + b, y1 + h); g.lineTo(a, y0 + h); g.fill(); } else C.forEach((c, n) => { g.fillStyle = c; g.beginPath(); g.moveTo(a, y0 + n * h / 3); g.lineTo(a + b, y1 + n * h / 3); g.lineTo(a + b, y1 + (n + 1) * h / 3 + .3); g.lineTo(a, y0 + (n + 1) * h / 3 + .3); g.fill(); });
+      const l = o(i + 1) - o(i); g.fillStyle = l > 0 ? `rgba(10,8,20,${Math.min(.35, l * .5 / k)})` : `rgba(255,250,225,${Math.min(.35, -l * .5 / k)})`; g.beginPath(); g.moveTo(a, y0); g.lineTo(a + b, y1); g.lineTo(a + b, y1 + h); g.lineTo(a, y0 + h); g.fill(); }
   }
   // levée de terre devant une troupe qui se retranche ; elle s'allonge avec le travail
   function tranchee(u) {
@@ -530,12 +549,13 @@
     }
     D.sort((a, b) => a[0] - b[0]); g.imageSmoothingQuality = 'high';
     for (const q of D) { const z = q[5]; if (q[6]) g.globalAlpha = .62; g.drawImage(q[2], q[4] * SW, q[3] * SH, SW, SH, q[1] - W * z / 2, q[0] - (H - 4 * k) * z, W * z, H * z); if (q[6]) g.globalAlpha = 1; }
+    if (cam.z > .15) for (const u of us) if (on(u) && u.type !== 'gen' && u.sk == null && u.st !== 'rout' && u.type !== 'art') drapeau(u, Math.min(1.05, k));
     // fumée, éclairs, obus
     const wind = sc.id.charCodeAt(0) % 2 ? 1 : -1;
     for (const f of fx) {
       f.t += dt; if (f.t < 0) continue; const q = f.t / f.max; if (q >= 1) continue; const x = sx(f.x, f.y), y = sy(f.x, f.y) - (f.z || 0) / 100 * hp * 1.25; if (x < -200 || x > vw + 200 || y < -200 || y > vh + 260) continue;
       if (f.k === 'puff') { const r = (f.r * cam.z * (1 + Math.sqrt(q) * 2.6) + 3) * 1.6, im = MAP.smoke(f.c)[f.v]; g.globalAlpha = f.a * Math.min(1, q * 12) * Math.pow(1 - q, 1.25); g.drawImage(im, x - r + wind * q * f.max * 9 * (.5 + cam.z * 3), y - r - q * (f.up ? 300 * cam.z + 24 : 60 * cam.z + 6), r * 2, r * 2); }
-      else if (f.k === 'glow' || f.k === 'flame') { const r = Math.max(5, f.r * cam.z * (f.k === 'flame' ? 1.5 - q : 1.7)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - q; g.drawImage(MAP.glow(), x - r, y - r * (f.k === 'flame' ? 1.5 : 1), r * 2, r * (f.k === 'flame' ? 2.6 : 2)); g.globalCompositeOperation = 'source-over'; }
+      else if (f.k === 'glow' || f.k === 'flame') { const r = Math.max(5, f.r * cam.z * (f.k === 'flame' ? 1.5 - q : 1.7)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - q; g.drawImage(MAP.glow(), x - r, y - r * (f.k === 'flame' ? 1.5 : 1), r * 2, r * (f.k === 'flame' ? 2.6 : 2)); if (f.r > 60) { const Y = sy(f.x, f.y), R = r * 2.6; g.globalAlpha = (1 - q) * .16; g.drawImage(MAP.glow(), x - R, Y - R * .4, R * 2, R * .8); } g.globalCompositeOperation = 'source-over'; }
       else if (f.k === 'grain') { const z = f.vz * f.t - 210 * f.t * f.t; if (z > -4) { g.fillStyle = f.vz < 0 ? '#2b2620' : '#4d3a20'; const r = Math.max(1.2, 5 * cam.z); const gx = f.x + f.vx * f.t, gy = f.y + f.vy * f.t; g.fillRect(sx(gx, gy), sy(gx, gy) - (f.z + z) * cam.z - (f.vz < 0 ? 0 : 0), r, r); } }
       else if (f.k === 'shell') { const vol = t => { const a = pr(f.x, f.y), b = pr(f.x2, f.y2); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * 3.14) * 60]; }, [X, Y] = vol(q); g.strokeStyle = 'rgba(40,34,26,.35)'; g.lineWidth = 1.4; const p = Math.max(0, q - .08); g.beginPath(); g.moveTo(...vol(p)); g.lineTo(X, Y); g.stroke(); g.fillStyle = '#17140f'; g.beginPath(); g.arc(X, Y, 2, 0, 7); g.fill(); }
       else if (f.k === 'mot') { g.globalAlpha = Math.min(1, 2 - q * 2); text('Choc !', x, y - 78 - q * 22, '700 22px "Old Standard TT",Georgia,serif', '#ffe6a8', '#5a1408'); }
@@ -543,7 +563,7 @@
       g.globalAlpha = 1;
     }
     for (const f of [...fx]) if (f.k === 'shell' && f.t >= f.max) impact(f.x2, f.y2, f.air);
-    if (live) fires(dt); sky(dt); if (cam.z < .085) for (const u of us) if (on(u) && u.type !== 'gen') { if (u.tr) tranchee(u); barre(u); } // par-dessus la brume et la fumée
+    if (live) { fires(dt); vie(dt); } sky(dt); if (cam.z < .085) for (const u of us) if (on(u) && u.type !== 'gen') { if (u.tr) tranchee(u); barre(u); } // par-dessus la brume et la fumée
     fx = fx.filter(f => f.t < f.max);
     if (mode === 'charge') { // cibles possibles et cible proposée
       const qs = chargers().filter(u => !M.noCharge(G, u)), bob = calm ? 0 : Math.sin(performance.now() / 180) * 2;

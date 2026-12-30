@@ -1,6 +1,6 @@
 {
- "version": 5,
- "nom": "1.6",
+ "version": 6,
+ "nom": "1.7",
  "application": 4,
  "fichiers": {
   "arsenal.js": "dbf95c54166939b637c05230c3f1019300936be9537cb996ba5a554627ca08b0",
@@ -8,10 +8,10 @@
   "campagne.js": "cf45b49f710ab1a37243c688b8572c914b1ca9b95a121dd719188ae78b3545ef",
   "carte.webp": "a184c45af895548cde7b333794e6dd39eb0b013040b38d34bac86aa92d93f926",
   "details.js": "471dca0bb7241de993fdb9b75c43bfe12a7746a022167cee4265741c186bcbaf",
-  "engine.js": "ca31844fef00e471133be732ebe918955ff7351ae1bc0d647084a1727b5dd8a0",
+  "engine.js": "de567c832d45f8ee0176cb01dd255eda62e3ccc5f7d0a92d7ace534ecfbf0b6e",
   "equilibre.js": "cf19c3aeac60079c1fa39138cb701560d1061419fa05590fb1b4685d92075994",
-  "figures.js": "1cf88e4eddbd057282128bb09fd97e5c44ec4f2114cd7cd92bc4bb8b8518fd05",
-  "game.js": "28665a71ac0906ed9794346875c7033cdb2ec8f920005fdb5ad20d142a5764a1",
+  "figures.js": "182a6a769c4547d049e80db0c8110bd8b522198ec0bf4aa0c9310d95dda5db4a",
+  "game.js": "c3e2aa65c5e76d1f0f50902a6a5e25537cbc84d48d6a34c801af02711bcfcb04",
   "geo.js": "7b2c5214496ec0e0d912a8c84d7a00cdabf7e169702501754c147ab582b3e843",
   "images.js": "ec35a9a79877946aa9c003eb6f485d3512b6180e47f276d22b47f595cfadab10",
   "img/a-bol.webp": "d60abe78b5bbd5908430d90c6dae81590594bf4eb15229b51fd784d3e28dcca6",
@@ -146,7 +146,7 @@
   "img/t-tir-P.webp": "d4d1fa6c5c0dc222f4ac9d7f4d5af330cce48915ea323ef54e6cf9a232c71180",
   "index.html": "69831a3b0a020ff58644ddb8e46840fcf17807546f69b0d4a169a394917e5453",
   "missions.js": "472d1f8379c27981e98062fded6f40a5f0f06980a10e3d9c744fff6e3522657d",
-  "relief.js": "92aea433e89aa688dc3506991f354ba0f62c2d43821e4af1c405b4bb1056632a",
+  "relief.js": "6266cf7606583fd466fae05d9cd71c9f3b1680a106753a3a42bef2eb28594836",
   "scenarios.js": "9643b043e3f1efeeca8e0b707e44b7c171c032bc127e6822c059ac256cc698cc",
   "style.css": "2addee646ddcc5530e74550d1bc3749cf6a359a2001cff6d0640147cb4bedffe",
   "tableaux/bapa.webp": "949b1c69922d9baf94aa4b849be9b9da176cb47d1520bf2cb17e2840c4abd02d",
@@ -174,6 +174,6 @@
   "tableaux/vlpn.webp": "5e27eed62d0f7cf5657f2d10b2ab2e9d59a34988b559cbb5d427f85b088114fa",
   "tableaux/wiss.webp": "b4b2f69afb953477d26a28dac73d3bd92ef97414cb867b0575a334d74cdbe316",
   "tableaux.js": "ff893de713f029aa454e9bb4234512e019aebd96df499ed5565d765be49a2978",
-  "terrain.js": "0e234a9c3fb9a6e4fb2be98d918824beb0ed1d633b6a360acf8c4a5efa0ef50a"
+  "terrain.js": "8246adc0f843ad8702c2913eaa5b4abef322e530f75143542610f9bb257d4d31"
  }
 }

@@ -32,11 +32,16 @@
   precision highp float; in vec2 uv; in vec2 g; in vec2 m; in float w0; uniform sampler2D T; uniform sampler2D N; uniform vec3 fog; uniform float hf; uniform vec4 sun; uniform vec4 o; uniform vec2 dim; out vec4 c;
   float b(vec2 p){ return texture(N,p/64.).r; }
   void main(){
-    vec3 k=texture(T,uv).rgb; float l=-dot(g,sun.xy)*sun.z; l=l/(1.+abs(l)*1.1); k*=1.+l*.62; k+=vec3(.06,.045,.01)*max(l,0.);
-    float nu=b(m/1500.+vec2(o.x*.012,0.))*.65+b(m/620.+vec2(o.x*.02,7.))*.35; k*=1.-o.y*smoothstep(.46,.72,nu);
-    float gr=b(m/7.)*.5+b(m/2.6)*.5; k*=1.+(gr-.5)*o.z;
-    float y=dot(k,vec3(.3,.59,.11)); k=mix(vec3(y),k,1.1); k=mix(k,k*k*(3.-2.*k),.28);
-    float eau=smoothstep(.02,.1,k.b-k.r)*step(k.r*1.02,k.g+.02)*o.w; vec2 v=m/9.+vec2(o.x*.5,o.x*.3); float on=b(v)*b(v.yx*1.7-o.x*.4); k=mix(k,k*(.78+on*.55)+vec3(.85,.9,.9)*smoothstep(.42,.62,on)*.35,eau*step(.5,o.w*2.)*(1.-smoothstep(.55,.75,k.r)));
+    vec3 k=texture(T,uv).rgb; float l=-dot(g,sun.xy)*sun.z; l=l/(1.+abs(l)*1.1); 
+    // bosses du sol : un relief fin qui accroche la lumière quand on s'approche
+    vec2 r=vec2(m.x*.8-m.y*.6,m.x*.6+m.y*.8); float g1=b(r/7.), g2=b(m/2.6); // repère tourné : pas de lignes droites dans le grain
+    l+=clamp((g1-b(r/7.+vec2(.05,.28)))*1.1+(g2-b(m/2.6+vec2(.4,.4)))*.6,-.5,.5)*o.z*1.5;
+    // lumière chaude au soleil, ombres froides
+    k*=1.+l*.66; k+=vec3(.085,.055,.006)*max(l,0.); k=mix(k,k*vec3(.84,.94,1.16),clamp(-l*1.1,0.,.65));
+    float nu=b(m/1500.+vec2(o.x*.012,0.))*.65+b(m/620.+vec2(o.x*.02,7.))*.35; float nb=o.y*smoothstep(.46,.72,nu); k*=mix(vec3(1.),vec3(.72,.8,.95),nb*1.5); k+=vec3(.03,.022,.004)*smoothstep(.5,.3,nu);
+    float gr=g1*.5+g2*.5; k*=1.+(gr-.5)*o.z;
+    float y=dot(k,vec3(.3,.59,.11)); k=mix(vec3(y),k,1.14); k=mix(k,k*k*(3.-2.*k),.28);
+    float eau=smoothstep(.02,.1,k.b-k.r)*step(k.r*1.02,k.g+.02)*o.w; vec2 v=m/9.+vec2(o.x*.5,o.x*.3); float on=b(v)*b(v.yx*1.7-o.x*.4); k=mix(k,mix(vec3(y),k,.62)*(.72+on*.6)+vec3(1.,.95,.82)*smoothstep(.44,.66,on)*.42,eau*step(.5,o.w*2.)*(1.-smoothstep(.55,.75,k.r)));
     vec2 e=max(max(-m,m-dim),vec2(0.)); float hors=length(e)+80.*(b(m/160.)-.5); k*=1.-.3*smoothstep(-20.,90.,hors); float loin=max(smoothstep(1.03,1.5,w0)*o.w,smoothstep(60.,mix(3400.,1100.,hf),hors));
     c=vec4(mix(k,mix(fog,vec3(.125,.11,.09),hf*step(20.,hors)),loin),1.);
   }`;
@@ -85,5 +90,5 @@
     can.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); can.addEventListener('webglcontextrestored', () => { init(); mesh(); lost = false; VUE.gen++; });
   }
   function regler(on, auto) { F = on && gl && !casse ? .66 : 1; VUE.trop = false; if (auto) return; choix = on ? '1' : '0'; try { localStorage.setItem(CLE, on ? '1' : '0'); } catch (_) { } }
-  window.VUE = { regler, dispo: !!gl && !casse, pr, inv, set, haut, build, draw, gen: 0, get F() { return F; }, get f() { return F === 1 ? 1 : Fz; }, get K() { return K; }, get on() { return F !== 1 && !lost; }, get amp() { return amp; }, free(t) { if (t.g && gl) gl.deleteTexture(t.g); } };
+  window.VUE = { regler, dispo: !!gl && !casse, pr, inv, set, haut, build, draw, gen: 0, get F() { return F; }, get f() { return F === 1 ? 1 : Fz; }, get K() { return K; }, get on() { return F !== 1 && !lost; }, get lent() { return cran > 1; }, get amp() { return amp; }, free(t) { if (t.g && gl) gl.deleteTexture(t.g); } };
 })();
