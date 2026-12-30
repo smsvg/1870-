@@ -24,15 +24,17 @@
   function set(c, w, h) { cam = c; vw = w; vh = h; const t = clamp((c.z - .042) / .06, 0, 1), p = t * t * (3 - 2 * t); loin = 1 - p; Fz = F === 1 ? 1 : .95 - .29 * p; S = Math.sin(Math.acos(Fz)); K = F === 1 ? 0 : (.08 + .52 * p) / h; h0 = haut(c.x, c.y); }
 
   // ---------- WebGL ----------
-  let P, U, buf, blocs, tb = null;
+  let P, U, buf, blocs, tb = null, gens = 0;
   const VS = `#version 300 es
-  in vec2 p; in float h; in vec2 n; uniform vec4 cam; uniform vec4 v; uniform vec4 t; uniform float S; uniform vec4 mir; out vec2 uv; out vec2 g; out vec2 m; out float w0;
-  void main(){ vec2 P=p*mir.xy+mir.zw; float q=(P.y-cam.y)*cam.z*v.z; float w=1.-v.w*q; float L=(h-cam.w)*cam.z*S; gl_Position=vec4((P.x-cam.x)*cam.z/(v.x*.5),-(q-L)/(v.y*.5),w-.2,w); uv=(p-t.xy)/t.zw; g=n*mir.xy; m=P; w0=w; }`;
+  in vec2 p; in float h; in vec2 n; uniform vec4 cam; uniform vec4 v; uniform vec4 t; uniform float S; uniform vec4 mir; uniform float up; out vec2 uv; out vec2 g; out vec2 m; out float w0;
+  void main(){ vec2 P=p*mir.xy+mir.zw; float q=(P.y-cam.y)*cam.z*v.z; float w=1.-v.w*q; float L=(h+up-cam.w)*cam.z*S; float d=w-v.w*cam.z*v.z*up*v.z/S; gl_Position=vec4((P.x-cam.x)*cam.z/(v.x*.5),-(q-L)/(v.y*.5),(d-.2)/d*w,w); uv=(p-t.xy)/t.zw; g=n*mir.xy; m=P; w0=w; }`;
   const FS = `#version 300 es
-  precision highp float; in vec2 uv; in vec2 g; in vec2 m; in float w0; uniform sampler2D T; uniform sampler2D N; uniform vec3 fog; uniform float hf; uniform vec4 sun; uniform vec4 o; uniform vec2 dim; out vec4 c;
+  precision highp float; in vec2 uv; in vec2 g; in vec2 m; in float w0; uniform sampler2D T; uniform sampler2D N; uniform vec3 fog; uniform float hf; uniform vec4 sun; uniform vec4 o; uniform vec2 dim; uniform sampler2D B; uniform float ep; out vec4 c;
   float b(vec2 p){ return texture(N,p/64.).r; }
   void main(){
-    vec3 k=texture(T,uv).rgb; float l=-dot(g,sun.xy)*sun.z; l=l/(1.+abs(l)*1.1); 
+    // récoltes : le sol est redessiné en couches de plus en plus hautes et clairsemées (ep de 0 à 1), ce qui donne l'épaisseur des blés
+    float ble=0.; if(ep>=0.){ ble=texture(B,m/dim).r; if(ep>0.&&ble*(.62+.55*b(m/1.7))<ep) discard; }
+    vec3 k=texture(T,uv).rgb; if(ble>.1) k*=ep>0.?mix(.66,1.12,ep/max(ble,.2))+.16*(b(m/70.+vec2(o.x*.35,o.x*.2))-.5):.62; float l=-dot(g,sun.xy)*sun.z; l=l/(1.+abs(l)*1.1); 
     // bosses du sol : un relief fin qui accroche la lumière quand on s'approche
     vec2 r=vec2(m.x*.8-m.y*.6,m.x*.6+m.y*.8); float g1=b(r/7.), g2=b(m/2.6); // repère tourné : pas de lignes droites dans le grain
     l+=clamp((g1-b(r/7.+vec2(.05,.28)))*1.1+(g2-b(m/2.6+vec2(.4,.4)))*.6,-.5,.5)*o.z*1.5;
@@ -48,13 +50,18 @@
   function init() {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); ['p', 'h', 'n'].forEach((a, i) => gl.bindAttribLocation(P, i, a)); gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P);
-    U = {}; for (const n of ['cam', 'v', 't', 'S', 'fog', 'sun', 'o', 'dim', 'mir', 'N', 'hf']) U[n] = gl.getUniformLocation(P, n); buf = gl.createBuffer(); tb = null;
+    U = {}; for (const n of ['cam', 'v', 't', 'S', 'fog', 'sun', 'o', 'dim', 'mir', 'N', 'hf', 'up', 'ep', 'B']) U[n] = gl.getUniformLocation(P, n); buf = gl.createBuffer(); tb = null;
     // bruit doux, sans couture, pour le grain du sol et l'ombre des nuages
-    const N = 64, R = new Float32Array(N * N).map(() => Math.random()), D = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) D[k] = R[k] * 255; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.uniform1i(U.N, 1); gl.activeTexture(gl.TEXTURE0);
+    const N = 64, R = new Float32Array(N * N).map(() => Math.random()), D = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) D[k] = R[k] * 255; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.uniform1i(U.N, 1); gl.uniform1i(U.B, 2); if (champs) cultures(champs); gl.activeTexture(gl.TEXTURE0);
     // triangles rangés par carrés de 500 m : chaque carreau de texture ne dessine que les siens
     const I = []; blocs = {}; for (let J = 0; J * 10 < NY; J++) for (let A = 0; A * 10 < NX; A++) { const s = I.length; for (let j = J * 10; j < Math.min(NY, J * 10 + 10); j++) for (let i = A * 10; i < A * 10 + 10; i++) { const k = j * (NX + 1) + i; I.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1); } blocs[A + ',' + J] = [s * 2, I.length - s]; } blocs.n = I.length;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); gl.enable(gl.DEPTH_TEST);
+    blocs.buf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, blocs.buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); gl.enable(gl.DEPTH_TEST);
   }
+  let champs = null, tch = null, bles = { n: 0 }; function cultures(c) { // c : plan des récoltes au 1/8
+    champs = c; if (bles.buf) gl.deleteBuffer(bles.buf); bles = { n: 0 }; if (F === 1 || !gl) return; const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, I = [], seme = (i, j) => { for (let y = Math.floor(j * Q / 8) - 1; y <= (j + 1) * Q / 8 + 1; y += 2) for (let x = Math.floor(i * Q / 8) - 1; x <= (i + 1) * Q / 8 + 1; x += 2) if (x >= 0 && y >= 0 && x < c.width && y < c.height && px[(y * c.width + x) * 4] > 30) return true; return false; };
+    for (let J = 0; J * 10 < NY; J++) for (let A = 0; A * 10 < NX; A++) { const s = I.length; for (let j = J * 10; j < Math.min(NY, J * 10 + 10); j++) for (let i = A * 10; i < A * 10 + 10; i++) if (seme(i, j)) { const k = j * (NX + 1) + i; I.push(k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1); } if (I.length > s) bles[A + ',' + J] = [s * 2, I.length - s]; }
+    bles.n = I.length; bles.buf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bles.buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); if (blocs) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, blocs.buf);
+    gl.activeTexture(gl.TEXTURE2); if (tch && gl.isTexture(tch)) gl.deleteTexture(tch); tch = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tch); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); }
   function build() { // relief de la bataille : les plaines sont plus exagérées que les vallées profondes
     if (F === 1) return; let lo = 1e9, hi = -1e9; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const z = M.rawHeight(i * Q, j * Q); HZ[j * (NX + 1) + i] = z; lo = Math.min(lo, z); hi = Math.max(hi, z); }
     amp = clamp(400 / (hi - lo + 1), 2.8, 6.5); const mid = (lo + hi) / 2; for (let k = 0; k < V; k++) HZ[k] = (HZ[k] - mid) * amp; mesh();
@@ -75,20 +82,23 @@
     const f = FOG[A.season] || FOG.ete, now = performance.now(); const cf = [.125, .11, .09].map((v, i) => f[i] + (v - f[i]) * loin); gl.clearColor(cf[0], cf[1], cf[2], 1); gl.uniform1f(U.hf, loin); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform4f(U.cam, cam.x, cam.y, cam.z, h0); gl.uniform4f(U.v, vw, vh, Fz, K); gl.uniform1f(U.S, S); gl.uniform3f(U.fog, ...f); gl.uniform4f(U.sun, -.72, -.62, A.rase, 0); gl.uniform4f(U.o, A.calm ? 0 : now / 1000, A.nuages, clamp((cam.z - .12) * 1.6, 0, .32), A.loin); gl.uniform2f(U.dim, M.W, M.H);
     if (!tb || tb.b !== base) { if (tb) gl.deleteTexture(tb.t); tb = { b: base, t: tex(base), d: 0 }; base.sale = 0; } else if (base.sale && now - tb.d > (L ? 6000 : 1500)) { tex(base, tb.t); tb.d = now; base.sale = 0; }
-    gl.uniform4f(U.mir, 1, 1, 0, 0); const done = new Set(); let up = 0; if (L) for (const t of L) {
+    // blés : seules les mailles semées sont redessinées, de la couche haute à la basse, avant le sol qu'elles cachent
+    const etages = L && bles.n ? Math.min([4, 3, 0, 0][cran], cam.z < .2 ? 2 : 4) : 0; gl.uniform4f(U.mir, 1, 1, 0, 0); if (etages) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bles.buf); for (const t of L) if (!t.g) t.g = tex(t.c, null, 1); for (let e = etages; e; e--) { gl.uniform1f(U.up, 13 * e / etages); gl.uniform1f(U.ep, cam.z < .2 ? e * .3 : (e - .4) / etages); /* de loin : une nappe pleine, sans grain */ for (const t of L) { let lie = 0; for (let j = 0; j < t.m / 500; j++) for (let i = 0; i < t.m / 500; i++) { const b = bles[(t.x / 500 + i) + ',' + (t.y / 500 + j)]; if (!b) continue; if (!lie) { lie = 1; gl.bindTexture(gl.TEXTURE_2D, t.g); gl.uniform4f(U.t, t.x, t.y, t.w, t.h); } gl.drawElements(gl.TRIANGLES, b[1], gl.UNSIGNED_SHORT, b[0]); } } } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, blocs.buf); }
+    gl.uniform1f(U.up, 0); gl.uniform1f(U.ep, etages ? 0 : -1); const done = new Set(); let up = 0; if (L) for (const t of L) {
       if (!t.g) t.g = tex(t.c, null, 1); else if (t.c.sale && up < 2) { tex(t.c, t.g, 1); up++; } else gl.bindTexture(gl.TEXTURE_2D, t.g); if (up || !t.c.sale) t.c.sale = 0;
       gl.uniform4f(U.t, t.x, t.y, t.w, t.h); for (let j = 0; j < t.m / 500; j++) for (let i = 0; i < t.m / 500; i++) { const k = (t.x / 500 + i) + ',' + (t.y / 500 + j), b = blocs[k]; if (b) { gl.drawElements(gl.TRIANGLES, b[1], gl.UNSIGNED_SHORT, b[0]); done.add(k); } }
     }
-    gl.bindTexture(gl.TEXTURE_2D, tb.t); gl.uniform4f(U.t, 0, 0, M.W, M.H); if (!done.size) gl.drawElements(gl.TRIANGLES, blocs.n, gl.UNSIGNED_SHORT, 0); else for (const k in blocs) if (k !== 'n' && !done.has(k)) gl.drawElements(gl.TRIANGLES, blocs[k][1], gl.UNSIGNED_SHORT, blocs[k][0]);
+    gl.uniform1f(U.up, 0); gl.uniform1f(U.ep, -1); gl.bindTexture(gl.TEXTURE_2D, tb.t); gl.uniform4f(U.t, 0, 0, M.W, M.H); if (!done.size) gl.drawElements(gl.TRIANGLES, blocs.n, gl.UNSIGNED_SHORT, 0); else for (const k in blocs) if (k !== 'n' && k !== 'buf' && !done.has(k)) gl.drawElements(gl.TRIANGLES, blocs[k][1], gl.UNSIGNED_SHORT, blocs[k][0]);
     // au-delà du champ de bataille, le pays continue en miroir et se perd dans la brume
     const c = [[0, 0], [vw, 0], [0, vh], [vw, vh]].map(p => inv(p[0], p[1])), x0 = Math.min(...c.map(p => p[0])), x1 = Math.max(...c.map(p => p[0])), y0 = Math.min(...c.map(p => p[1])), y1 = Math.max(...c.map(p => p[1]));
     for (const [i, on] of [[-1, x0 < 200], [0, 1], [1, x1 > M.W - 200]]) for (const [j, at] of [[-1, y0 < 300], [0, 1], [1, y1 > M.H - 300]]) if (on && at && (i || j)) { gl.uniform4f(U.mir, i ? -1 : 1, j ? -1 : 1, i > 0 ? 2 * M.W : 0, j > 0 ? 2 * M.H : 0); gl.drawElements(gl.TRIANGLES, blocs.n, gl.UNSIGNED_SHORT, 0); }
+    if (L) { VOL.draw(gl, gens, { cam: [cam.x, cam.y, cam.z, h0], v: [vw, vh, Fz, K], S, o: [A.calm ? 0 : now / 1000, A.nuages, 0, A.loin], fog: f }, y0, y1); gl.useProgram(P); }
     g.drawImage(can, 0, 0, vw, vh);
   }
   if (gl) {
     try { init(); } catch (e) { console.warn('Relief indisponible', e); F = 1; casse = true; }
-    can.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); can.addEventListener('webglcontextrestored', () => { init(); mesh(); lost = false; VUE.gen++; });
+    can.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); can.addEventListener('webglcontextrestored', () => { gens++; blocs = null; tch = null; bles = { n: 0 }; init(); mesh(); lost = false; VUE.gen++; });
   }
   function regler(on, auto) { F = on && gl && !casse ? .66 : 1; VUE.trop = false; if (auto) return; choix = on ? '1' : '0'; try { localStorage.setItem(CLE, on ? '1' : '0'); } catch (_) { } }
-  window.VUE = { regler, dispo: !!gl && !casse, pr, inv, set, haut, build, draw, gen: 0, get F() { return F; }, get f() { return F === 1 ? 1 : Fz; }, get K() { return K; }, get on() { return F !== 1 && !lost; }, get lent() { return cran > 1; }, get amp() { return amp; }, free(t) { if (t.g && gl) gl.deleteTexture(t.g); } };
+  window.VUE = { regler, dispo: !!gl && !casse, pr, inv, set, haut, build, draw, cultures, gen: 0, get F() { return F; }, get f() { return F === 1 ? 1 : Fz; }, get K() { return K; }, get on() { return F !== 1 && !lost; }, get lent() { return cran > 1; }, get amp() { return amp; }, free(t) { if (t.g && gl) gl.deleteTexture(t.g); } };
 })();

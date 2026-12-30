@@ -56,8 +56,8 @@
   }
   function house(st, snow, w, kind) {
     const wall = MUR[st], roofs = st === 'beauce' ? ['#5d6877', '#6a7480', '#8d5a43'] : ['#a4553a', '#b0623f', '#96503a', '#8c4c39'], rf = pick(roofs), sh = pick(['#5e7a63', '#6d7f8c', '#7b4a34', '#8b8468']);
-    return shadow(sprite(w + 22, 58, 6, g => {
-      const h = kind === 2 ? 12 : 13 + R() * 3, r = 14 + R() * 4;
+    let H = 0, F = 0; const sp = shadow(sprite(w + 22, 58, 6, g => {
+      const h = kind === 2 ? 12 : 13 + R() * 3, r = 14 + R() * 4; H = h; F = r;
       if (kind === 1) { // pignon de face
         const v = w * .3; g.fillStyle = wall[0]; g.beginPath(); g.moveTo(-v, 0); g.lineTo(-v, -h); g.lineTo(0, -h - r); g.lineTo(v, -h); g.lineTo(v, 0); g.fill();
         if (wall[1]) { g.strokeStyle = wall[1]; g.lineWidth = 1.3; g.beginPath(); for (const x of [-v + .8, -v * .33, v * .33, v - .8]) { g.moveTo(x, 0); g.lineTo(x, -h); } g.moveTo(-v, -h); g.lineTo(v, -h); g.moveTo(-v, -h * .5); g.lineTo(v, -h * .5); g.moveTo(-v, -h * .5); g.lineTo(-v * .33, 0); g.moveTo(v, -h * .5); g.lineTo(v * .33, 0); g.moveTo(-v * .5, -h - r * .5); g.lineTo(v * .5, -h - r * .5); g.stroke(); }
@@ -70,7 +70,7 @@
         tiles(g, [[-w / 2 - 2, -h + 1], [-w / 2 + 5, -h - r], [w / 2 - 5, -h - r], [w / 2 + 2, -h + 1]], rf, snow); g.fillStyle = 'rgba(30,18,10,.35)'; g.fillRect(-w / 2, -h + .8, w, 1.4);
         if (kind !== 2) for (const x of R() < .5 ? [w * .28] : [-w * .3, w * .28]) { g.fillStyle = '#8f5b45'; g.fillRect(x, -h - r - 5, 4, 8); g.fillStyle = snow ? '#f6f8f9' : '#5a3a2c'; g.fillRect(x - .6, -h - r - 6, 5.2, 1.6); }
       }
-    }, 'rgba(40,26,14,.65)'), .55);
+    }, 'rgba(40,26,14,.65)'), .55); sp.bat = { t: kind === 2 ? 'grange' : 'maison', w, d: kind === 2 ? 26 : 23, h: H, r: F, o: (H + F * .7) * 1.1 }; return sp;
   }
   function church(st, snow) {
     return shadow(sprite(92, 104, 7, g => {
@@ -110,8 +110,8 @@
     const L = { oak: [], fir: [], bush: [], pop: [], house: [], barn: [] };
     for (let i = 0; i < 7; i++) L.oak.push(snow ? bare(P.tree[0], 28 + i * 2) : oak(pick(P.tree), 25 + i * 2.2)); for (let i = 0; i < 4; i++) { L.fir.push(fir([['#1f3224', '#304a34', '#53704c'], ['#24361f', '#3a5230', '#5f7848']][i % 2], 25 + i * 2.6, snow)); L.bush.push(snow ? bush(['#6b665a', '#8a8576', '#c9ccca', '#f3f5f5'], 11 + i) : bush(pick(P.tree), 11 + i)); L.pop.push(snow ? bare(P.tree[0], 17 + i) : poplar(pick(P.tree), 17 + i)); }
     for (let i = 0; i < 10; i++) L.house.push(house(st, snow, 38 + (i % 4) * 8, i % 5 === 1 || st === 'alsace' && i % 2 ? 1 : 0)); for (let i = 0; i < 3; i++) L.barn.push(house(st, snow, 56 + i * 9, 2));
-    L.church = church(st, snow); L.castle = castle(snow); L.gerbe = small.gerbe(); L.meule = small.meule(snow); L.croix = small.croix();
-    const items = [], put = (x, y, s, z) => { if (x > -40 && y > -10 && x < M.W + 40 && y < M.H + 90) items.push([y, x, s, z || 1]); };
+    L.church = church(st, snow); L.castle = castle(snow); L.church.bat = { t: 'eglise', w: 66, d: 22, o: 38 }; L.castle.bat = { t: 'chateau', w: 88, d: 27, o: 34 }; /* les bâtiments ont aussi un volume */ L.gerbe = small.gerbe(); L.meule = small.meule(snow); L.croix = small.croix();
+    const items = [], put = (x, y, s, z, a) => { if (x > -40 && y > -10 && x < M.W + 40 && y < M.H + 90) items.push([y, x, s, z || 1, a]); };
     const inX = (x, y) => clamp(x, 0, M.W - 1), T = (x, y) => M.terr(clamp(x, 0, M.W - 1), clamp(y, 0, M.H - 1)), road = (x, y, d) => M.ROADS.some(r => M.lineD(x, y, r.p) < d), river = (x, y, d) => M.RIVERS.some(r => M.lineD(x, y, r.p) < d + r.w / 2);
     // parcellaire : la plaine est coupée en quartiers, chaque quartier en lanières parallèles
     const strips = [], hedges = [], quart = [], cut = (p, t, d) => { const a = area(p); if (a < 420000 + R() * 760000 || d > 11) { quart.push(p); return; } const b = box(p), w = b[2] - b[0], h = b[3] - b[1], k = (w > h ? 0 : 1.57) + (R() - .5) * .5 + t, q = split(p, b[0] + w * (.35 + R() * .3), b[1] + h * (.35 + R() * .3), Math.cos(k), Math.sin(k)); for (const s of q) if (s.length > 2) cut(s, t + (R() - .5) * .12, d + 1); };
@@ -137,11 +137,11 @@
     const plots = [], bridges = [], bat = [];
     for (const v of M.VILLAGES) {
       const h = [], ok = (x, y, w) => !h.some(q => Math.abs(q[0] - x) < 52 + w && Math.abs(q[1] - y) < 46) && !river(x, y, 26), rds = M.ROADS.filter(r => M.lineD(v.x, v.y, r.p) < v.r), solo = v.r < 140 || /Rotherberg|Calvaire|Plateau/.test(v.name), bare0 = /Rotherberg|Calvaire/.test(v.name);
-      const add = (x, y, s, z) => { h.push([x, y]); put(x, y, s, (z || 1) * 1.6); bat.push([x, y]); };
+      const add = (x, y, s, z, a) => { h.push([x, y]); const q = Math.sin(x * 1.7 + y * 2.9); put(x, y, s, (z || 1) * 1.6, a != null ? a + q * .06 : s === L.church || s === L.castle ? .16 : q * .55 + (Math.sin(x * 5.1) > .4 ? 1.57 : 0)); bat.push([x, y]); };
       if (/Château|Cœuilly|Villiers|Renardière|Villepion/.test(v.name)) add(v.x, v.y + 6, L.castle, 1.15); else if (!solo) add(v.x + 6, v.y + 24, L.church, 1);
       if (/Calvaire/.test(v.name)) { put(v.x, v.y, L.croix, 1.6); for (let i = 0; i < 5; i++) put(v.x - 60 + i * 30, v.y - 40 + (i % 2) * 14, pick(L.oak), .8); }
       if (!bare0) {
-        for (const r of rds) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], z = r.p[i], l = Math.hypot(z[0] - a[0], z[1] - a[1]); for (let d = 0; d < l; d += 30) for (const e of [-1, 1]) { const x = a[0] + (z[0] - a[0]) * d / l - (z[1] - a[1]) / l * 44 * e, y = a[1] + (z[1] - a[1]) * d / l + (z[0] - a[0]) / l * 44 * e + 10; if (Math.hypot(x - v.x, y - v.y) < v.r * 1.02 && ok(x, y, 12)) add(x, y, pick(L.house)); } }
+        for (const r of rds) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], z = r.p[i], l = Math.hypot(z[0] - a[0], z[1] - a[1]); for (let d = 0; d < l; d += 30) for (const e of [-1, 1]) { const x = a[0] + (z[0] - a[0]) * d / l - (z[1] - a[1]) / l * 44 * e, y = a[1] + (z[1] - a[1]) * d / l + (z[0] - a[0]) / l * 44 * e + 10; if (Math.hypot(x - v.x, y - v.y) < v.r * 1.02 && ok(x, y, 12)) add(x, y, pick(L.house), 1, Math.atan2(z[1] - a[1], z[0] - a[0])); } }
         for (let i = 0; i < v.r * 1.1; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * v.r * .92, x = v.x + Math.cos(a) * d, y = v.y + Math.sin(a) * d * .9; if (ok(x, y, 22) && !road(x, y, 26)) add(x, y, R() < .3 ? pick(L.barn) : pick(L.house)); }
       }
       // jardins et vergers en couronne
@@ -169,7 +169,7 @@
     // rangement par kilomètre carré
     const cells = {}, cell = (n, x, y, o) => { const k = n + (x / 1000 | 0) + ',' + (y / 1000 | 0); (cells[k] || (cells[k] = [])).push(o); };
     items.forEach(o => cell('i', Math.max(0, o[1]), Math.max(0, o[0]), o)); hach.forEach(o => cell('h', o[0], o[1], o)); cont.forEach(o => cell('c', o[0], o[1], o));
-    D = { P, sc, st, snow, strips, plots, bridges, items, cells, relief, ground: gr, dec: {}, bat, craters: 0 };
+    D = { P, sc, st, snow, strips, plots, bridges, items, cells, relief, ground: gr, dec: {}, bat, craters: 0 }; VOL.build(D);
   }
   // grain du papier et brins d'herbe
   let grain = null; function mkGrain() { grain = cv(256, 256); const g = grain.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = Math.random() < .5 ? 0 : 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = Math.random() * 20; } g.putImageData(im, 0, 0); }
@@ -211,8 +211,10 @@
     for (const k in D.dec) if (k[0] === 'k') { const [i, j] = k.slice(1).split(',').map(Number); if (hit([i * 500, j * 500, i * 500 + 500, j * 500 + 500], 40)) for (const d of D.dec[k]) stamp(g, d); }
     // décor debout, du fond vers l'avant
     const it = near('i', x0 - 95, y0 - 25, x1 + 95, y1 + 280).filter(o => o[1] > x0 - 95 && o[1] < x1 + 95 && o[0] > y0 - 25 && o[0] < y1 + 280).sort((a, b) => a[0] - b[0]);
-    for (const [y, x, p, z] of it) if (p.s) { g.save(); g.transform(z, 0, -.62 * z, -p.len * z, x, y); g.drawImage(p.s, 0, 0, p.s.width, p.s.height, -p.w / 2, -(p.h - p.foot), p.w, p.h); g.restore(); }
-    for (const [y, x, p, z] of it) g.drawImage(p.c, x - p.w / 2 * z, y - (p.h - p.foot) * z / VUE.F, p.w * z, p.h * z / VUE.F); // debout : allongés pour paraître droits une fois la vue inclinée
+    const nu = VOL.on && s > S0; // en vue inclinée, le décor est dressé par volumes.js : le sol ne garde que les ombres
+    if (nu) { g.fillStyle = 'rgba(18,24,20,.36)'; for (const o of it) if (o[2].bat) VOL.ombre(g, o); }
+    for (const [y, x, p, z] of it) if (p.s && !(nu && p.bat)) { g.save(); g.transform(z, 0, -.62 * z, -p.len * z, x, y); g.drawImage(p.s, 0, 0, p.s.width, p.s.height, -p.w / 2, -(p.h - p.foot), p.w, p.h); g.restore(); }
+    if (!nu) for (const [y, x, p, z] of it) g.drawImage(p.c, x - p.w / 2 * z, y - (p.h - p.foot) * z / VUE.F, p.w * z, p.h * z / VUE.F); // debout : allongés pour paraître droits une fois la vue inclinée
     g.setTransform(1, 0, 0, 1, 0, 0); if (!grain) mkGrain(); g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, w * s, h * s);
   }
   // Tirages reproductibles d'un carreau à l'autre : la même graine donne toujours le même brin au même endroit
@@ -259,14 +261,20 @@
 
   // ---------- Carreaux ----------
   const LV = [{ s: .5, m: 1000 }, { s: 1, m: 500 }, { s: 1.7, m: 500 }]; let tiles0 = new Map(), base = null, tick = 0;
-  function build() { VUE.build(); describe(); for (const t of tiles0.values()) VUE.free(t); tiles0 = new Map(); base = cv(M.W * S0, M.H * S0); paint(base.getContext('2d'), 0, 0, M.W, M.H, S0); return base; }
+  function build() { VUE.build(); describe(); for (const t of tiles0.values()) VUE.free(t); tiles0 = new Map(); VUE.cultures(cultures()); base = cv(M.W * S0, M.H * S0); paint(base.getContext('2d'), 0, 0, M.W, M.H, S0); return base; }
+  function cultures() { // hauteur des récoltes, sur un plan au 1/8 : blé haut, cultures basses, rien sur les routes, les eaux, les bois et les villages
+    const c = cv(M.W / 8, M.H / 8), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); if (D.snow) return c; g.setTransform(1 / 8, 0, 0, 1 / 8, 0, 0); g.lineJoin = g.lineCap = 'round';
+    for (const t of D.strips) { trace(g, t.p); g.closePath(); g.fillStyle = t.c[3] ? '#fff' : '#000'; g.fill(); g.strokeStyle = '#000'; g.lineWidth = 14; g.stroke(); }
+    g.fillStyle = g.strokeStyle = '#000'; for (const w of M.WOODS) { trace(g, w.p); g.closePath(); g.lineWidth = 70; g.fill(); g.stroke(); } for (const v of M.VILLAGES) { g.beginPath(); g.arc(v.x, v.y, v.r * 1.12, 0, 7); g.fill(); } for (const p of D.plots) { g.beginPath(); g.arc(p.x, p.y, Math.hypot(p.w, p.h) / 2 + 8, 0, 7); g.fill(); }
+    for (const r of M.ROADS) { bend(g, r.p); g.lineWidth = r.main ? 58 : 34; g.stroke(); } for (const r of M.RIVERS) { bend(g, r.p); g.lineWidth = r.w + 60; g.stroke(); } for (const t of M.SC.works || []) { trace(g, t.p); g.lineWidth = 70; g.stroke(); } return c;
+  }
   function decal(d) { // ajoute la trace aux carreaux déjà peints et la garde pour les suivants
     if (!D) return; const k = 'k' + (d.x / 500 | 0) + ',' + (d.y / 500 | 0), l = D.dec[k] || (D.dec[k] = []); if (l.length > 160) return; l.push(d);
     const on = (c, x, y, s) => { const g = c.getContext('2d'); g.setTransform(s, 0, 0, s, -x * s, -y * s); stamp(g, d); c.sale = 1; }; on(base, 0, 0, S0);
     for (const t of tiles0.values()) if (d.x > t.x - 20 && d.y > t.y - 20 && d.x < t.x + t.m + 20 && d.y < t.y + t.m + 20) on(t.c, t.x, t.y, t.s);
   }
   let gen = 0; function draw3(g, cam, vw, vh, dpr, A) { // vue inclinée : choisit et peint les carreaux visibles, puis les pose sur le relief
-    const need = cam.z * dpr, L = need > 1 && !VUE.lent ? LV[2] : need > .5 ? LV[1] : need > .27 ? LV[0] : null; tick++; if (gen !== VUE.gen) { gen = VUE.gen; for (const t of tiles0.values()) t.g = null; }
+    const need = cam.z * dpr, L = need > 1 && !VUE.lent ? LV[2] : need > .5 ? LV[1] : need > .27 || cam.z > .1 && vw * vh / cam.z / cam.z < 5e7 ? LV[0] : null; tick++; if (gen !== VUE.gen) { gen = VUE.gen; tiles0 = new Map(); }
     if (!L) return VUE.draw(g, base, S0, null, dpr, A);
     const c = [[0, 60], [vw, 60], [0, vh], [vw, vh], [vw / 2, 60], [vw / 2, vh]].map(p => VUE.inv(p[0], p[1])), X = c.map(p => p[0]), Y = c.map(p => p[1]), at = (v, m) => clamp(Math.floor(v / L.m), 0, Math.ceil(m / L.m) - 1), x0 = at(Math.min(...X) - 60, M.W), x1 = at(Math.max(...X) + 60, M.W), y0 = at(Math.min(...Y) - 120, M.H), y1 = at(Math.max(...Y) + 160, M.H), vis = [], todo = [], t0 = performance.now();
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const k = L.s + ':' + i + ',' + j, t = tiles0.get(k), x = i * L.m, y = j * L.m; if (t) { t.t = tick; vis.push(t); } else todo.push([Math.hypot(x + L.m / 2 - cam.x, y + L.m / 2 - cam.y), k, x, y]); }
