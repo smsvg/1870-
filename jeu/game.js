@@ -1,7 +1,7 @@
 // Interface : caméra, gestes tactiles, ordres, affichage, son.
 {
   const M = MLT, $ = i => document.getElementById(i), cvs = $('c'), g = cvs.getContext('2d');
-  const KEY = 'g1870-bataille', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOM = { gen: 'Général', inf: 'Infanterie', cav: 'Cavalerie', art: 'Artillerie', mit: 'Mitrailleuses' };
   const nf = n => Math.round(n).toLocaleString('fr-FR'), hm = t => (t / 60 | 0) + '\u00a0h\u00a0' + String((t | 0) % 60).padStart(2, '0');
   let G = null, sel = new Set(), mode = '', paused = false, speed = 1, level = 1, sound = true;
@@ -261,9 +261,10 @@
     <li><b>Français :</b> le Chassepot tire à 1 200 m, le double du Dreyse, mais les estafettes sont lentes.</li>
     <li><b>Prussiens :</b> canons Krupp à 3 700 m et ordres rapides. L\u2019infanterie doit s\u2019approcher à 600 m sous le feu.</li></ul>
     <h3>Victoire</h3><ul><li><b>Français :</b> ${sc.goals.F}</li><li><b>Prussiens :</b> ${sc.goals.P}</li></ul>`;
-  $('more').onclick = () => sheet(HELP() + journal() + `<div class="btns"><button data-close class="go" style="color:#1c1a17">Continuer</button><button data-brief>Exposé</button><button data-snd>Son : ${sound ? 'oui' : 'non'}</button>${VUE.dispo ? `<button data-relief>Relief : ${VUE.F === 1 ? 'non' : 'oui'}</button>` : ''}<button data-init>Troupes sans ordre : ${G.init ? 'autonomes' : 'attendent'}</button><button data-quit>Quitter</button></div>`);
+  $('more').onclick = () => sheet(HELP() + journal() + `<div class="btns"><button data-close class="go" style="color:#1c1a17">Continuer</button><button data-brief>Exposé</button><button data-snd>Son : ${sound ? 'oui' : 'non'}</button>${VUE.dispo ? `<button data-relief>Relief : ${VUE.F === 1 ? 'non' : 'oui'}</button>` : ''}<button data-init>Troupes sans ordre : ${G.init ? 'autonomes' : 'attendent'}</button><button data-parties>Mes parties</button><button data-quit>Quitter</button></div>`);
   $('sheet').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.act) return; if (window.CAMP && document.body.classList.contains('camp') && CAMP.click(d)) return;
+    if (d.pa) return gerer(d.pa, +d.pi); if ('parties' in d) { if (G && !G.over) save(); $('sheet').hidden = true; menu(); detail = null; parties(); return; }
     if (d.b) { M.decide(G, d.b); panelKey = ''; } if (d.fa) { G.ev = []; M.feat(G, d.fa); const v = G.ev; delete G.ev; events(v); blip(); } if ('brief' in d) { brief(); return; } if ('snd' in d) { sound = !sound; b.textContent = 'Son : ' + (sound ? 'oui' : 'non'); return; }
     if ('relief' in d) { VUE.regler(VUE.F === 1); b.textContent = 'Relief : ' + (VUE.F === 1 ? 'non' : 'oui'); setTimeout(() => { MAP.build(); fix(); }, 30); return; }
     if (d.ann) { annonces = (annonces + 1) % 3; try { localStorage.setItem('g1870-annonces', annonces); } catch (_) { } b.textContent = 'Annonces : ' + NA[annonces]; return; }
@@ -589,23 +590,49 @@
   function draw1() { hud(); panel(); }
 
   // ---------- Partie ----------
-  function save() { if (!G || G.over && G.camp == null) return; try { const s = { G: { ...G, ev: undefined }, cam, level }; localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { } }
-  const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.G && s.G.v === 2 && (!s.G.over || s.G.camp != null) ? s : null; } catch (_) { return null; } };
+  function save() { if (!G || G.over && G.camp == null) return; try { const s = { G: { ...G, ev: undefined }, cam, level }; PARTIES.ecrire('b', s, { b: { sc: G.sc, h: G.t }, ...(G.camp == null ? { k: 'b', s: G.player, lv: level } : {}) }); } catch (_) { } }
+  const load = () => { try { const s = PARTIES.lire('b'); return s && s.G && s.G.v === 2 && (!s.G.over || s.G.camp != null) ? s : null; } catch (_) { return null; } };
   function enter() { sc = BATAILLES.find(s => s.id === G.sc) || BATAILLES[0]; M.load(sc); if (mapId !== sc.id || freshMap) { MAP.build(); mapId = sc.id; freshMap = false; } for (const k in burn) delete burn[k]; $('phase').hidden = true; men = new Map(); document.body.className = G.player; fx = []; feed = []; drawFeed(); sel.clear(); mode = ''; but = pile = drag = null; cadre = false; montreCadre(); seenLog = G.log.length; lus = G.log[G.log.length - 1]; compte(); vpKey = panelKey = faKey = ''; $('faits').innerHTML = ''; last = 0; acc = 0; size(); draw1(); showTip(); }
   let mapId = '', freshMap = false;
-  function begin(...a) { audio(); $('load').hidden = false; setTimeout(() => { try { begin0(...a); } finally { $('load').hidden = true; } }, 40); } // laisse le temps d'afficher l'attente
-  function begin0(side, mod, camp) { M.load(sc); freshMap = true; G = M.newGame({ player: side, level, mod }); if (camp != null) G.camp = camp; paused = true; speed = 1; tip = camp > 2 ? 0 : 1; { const a = G.units.filter(u => M.act(u) && u.type !== 'gen' && (u.side === side || G.units.some(e => e.side === side && M.act(e) && M.dist(u, e) < 3500))), X = a.map(u => u.x), Y = a.map(u => u.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2; cam.z = Math.max(.05, Math.min(.13, vw / (x1 - x0 + 1100), (vh - 260) / ((y1 - y0 + 900) * VUE.F))); } ended = false; enter(); brief(); }
+  function begin(...a) { audio(); if (a[2] == null && !PARTIES.cur && !PARTIES.neuve('b')) return parties(PLEIN); $('load').hidden = false; setTimeout(() => { try { begin0(...a); } finally { $('load').hidden = true; } }, 40); } // laisse le temps d'afficher l'attente
+  function begin0(side, mod, camp) { M.load(sc); freshMap = true; G = M.newGame({ player: side, level, mod }); if (camp != null) G.camp = camp; paused = true; speed = 1; tip = camp > 2 ? 0 : 1; { const a = G.units.filter(u => M.act(u) && u.type !== 'gen' && (u.side === side || G.units.some(e => e.side === side && M.act(e) && M.dist(u, e) < 3500))), X = a.map(u => u.x), Y = a.map(u => u.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2; cam.z = Math.max(.05, Math.min(.13, vw / (x1 - x0 + 1100), (vh - 260) / ((y1 - y0 + 900) * VUE.F))); } ended = false; enter(); save(); brief(); }
   function restore(s) { if (window.CAMP) CAMP.leave(); G = s.G; level = G.level; if (G.init == null) G.init = level !== 2; Object.assign(cam, s.cam); paused = true; tip = 0; ended = false; enter(); }
-  function menu() { G = null; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height); document.body.className = 'menu'; { const c = window.CAMP && CAMP.has(), s = load(), one = s && s.G.camp == null; $('resume').hidden = !c && !one; $('resume').textContent = one ? 'Reprendre la bataille' : c ? 'Reprendre la campagne, ' + c.d : ''; } $('tip').hidden = true; }
+  function menu() { G = null; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height); document.body.className = 'menu'; PARTIES.ouvre(null); CAMP.oublie(); accueil(); niveau(); $('tip').hidden = true; }
+
+  // ---------- Mes parties : huit emplacements ----------
+  const esc = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';'), PLEIN = `Les ${PARTIES.MAX} emplacements sont pris. Efface une partie pour en commencer une autre.`;
+  const nomBat = p => { const b = p.b && BATAILLES.find(q => q.id === p.b.sc); return b ? b.name : 'Bataille'; };
+  const brut = p => p.nom || (p.k === 'c' ? `Campagne ${p.s === 'P' ? 'prussienne' : 'française'}` : `${nomBat(p)}, camp ${p.s === 'P' ? 'prussien' : 'français'}`), nomme = p => esc(brut(p));
+  const ou = p => { const h = p.b ? hm(p.b.h) : ''; if (p.k === 'b') return `Bataille seule${h ? ', il est ' + h : ''}`; const c = CAMP.chap(p.ch); return p.fin ? 'Campagne terminée' : `Chapitre ${(p.ch || 0) + 1}, ${c.t}${p.b ? `. Bataille en cours : ${nomBat(p)}, ${h}` : ''}`; };
+  const quand = t => { const d = new Date(t), j = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return j < 1 ? 'aujourd\u2019hui à ' + h : j < 2 ? 'hier à ' + h : 'le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
+  const niveau = () => document.querySelectorAll('#start [data-l]').forEach(b => b.classList.toggle('on', +b.dataset.l === level)); // la difficulté affichée est celle qui servira
+  function accueil() { const L = PARTIES.liste(); $('resume').hidden = $('mes').hidden = !L.length; if (L.length) { $('resume').innerHTML = `Reprendre<small>${nomme(L[0])}</small>`; $('mes').innerHTML = `Mes parties<small>${L.length} sur ${PARTIES.MAX}</small>`; } }
+  let detail = null; // partie dont on montre les réglages : { id, a } ; a : 'ef' avant d'effacer
+  function parties(msg) {
+    const L = PARTIES.liste(), plein = L.length >= PARTIES.MAX;
+    sheet(`<h2>Mes parties</h2><p>${msg || 'Chaque partie a son emplacement. Tu passes de l\u2019une à l\u2019autre sans rien perdre, même au milieu d\u2019une bataille.'}</p>${PARTIES.panne ? '<p class="wa">La mémoire de cet appareil est pleine ou bloquée. Efface une partie, sinon les dernières actions seront perdues à la fermeture.</p>' : ''}<div class="pts">${L.map(p => { const o = detail && detail.id === p.id; return `<div class="pt ${p.s === 'P' ? 'p' : 'f'}"><button class="po1" data-pa="jouer" data-pi="${p.id}"><b>${nomme(p)}</b><span>${ou(p)}</span><small>${NIVO[p.lv] || ''}, ${quand(p.t)}</small><em>Reprendre</em></button><button class="pp" data-pa="plus" data-pi="${p.id}" aria-expanded="${!!o}" aria-label="Réglages de ${nomme(p)}">⋯</button>${o ? detail.a === 'ef' ? `<div class="pr"><p>Effacer cette partie pour de bon ?</p><div class="btns"><button data-pa="oui" data-pi="${p.id}">Oui, effacer</button><button data-pa="plus" data-pi="${p.id}">Non, garder</button></div></div>` : `<div class="pr"><label>Nom de la partie<input id="pnom" maxlength="28" value="${esc(p.nom || '')}" placeholder="${nomme({ ...p, nom: '' })}"></label><div class="btns"><button data-pa="nom" data-pi="${p.id}">Renommer</button><button data-pa="copie" data-pi="${p.id}" ${plein ? 'disabled' : ''}>Copier</button><button data-pa="ef" data-pi="${p.id}">Effacer</button></div></div>` : ''}</div>`; }).join('')}</div><p>${plein ? 'Tous les emplacements sont pris.' : `${PARTIES.MAX - L.length} ${PARTIES.MAX - L.length > 1 ? 'emplacements libres' : 'emplacement libre'}.`}</p><div class="btns"><button data-close>${plein ? 'Fermer' : 'Commencer une nouvelle partie'}</button></div>`);
+  }
+  const NIVO = ['Facile', 'Normal', 'Difficile'];
+  function jouer(id) { // ouvre un emplacement et reprend là où il en était
+    $('sheet').hidden = true; CAMP.oublie(); if (!PARTIES.ouvre(id)) return; const p = PARTIES.info(id); audio();
+    if (p.k === 'c') { if (CAMP.restore()) { const s = load(); if (s && s.G.camp != null && CAMP.state().cur === s.G.sc) restore(s); return; } } else { const s = load(); if (s) { restore(s); return; } }
+    PARTIES.ouvre(null); parties('Cette partie est illisible sur cet appareil.');
+  }
+  function gerer(a, id) { // boutons de l'écran des parties
+    if (a === 'jouer') return jouer(id); let m = '';
+    if (a === 'plus') detail = detail && detail.id === id && !detail.a ? null : { id }; else if (a === 'ef') detail = { id, a };
+    else { if (a === 'oui') { PARTIES.efface(id); m = 'Partie effacée.'; } if (a === 'nom') { PARTIES.nomme(id, $('pnom').value); m = 'Partie renommée.'; } if (a === 'copie') m = PARTIES.copie(id, brut(PARTIES.info(id))) ? 'Copie faite. Tu peux tenter autre chose dans l\u2019une et garder l\u2019autre.' : 'La copie n\u2019a pas pu être faite : la mémoire est pleine.'; detail = null; }
+    const y = $('sheet').firstChild.scrollTop; parties(m); $('sheet').firstChild.scrollTop = y; accueil();
+  }
   let single = false;
   $('one').innerHTML = BATAILLES.map(b => `<option value="${b.id}">${b.name}, ${b.date}</option>`).join('');
-  document.querySelectorAll('.side').forEach(b => b.onclick = () => { if (single) { sc = BATAILLES.find(q => q.id === $('one').value); begin(b.dataset.side); } else { audio(); CAMP.start(b.dataset.side, level); } });
-  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { if (b.dataset.m) { single = b.dataset.m === '1'; $('one').hidden = !single; document.querySelectorAll('.side em').forEach(e => e.textContent = single ? 'Jouer cette bataille' : 'Commencer la campagne'); } else level = +b.dataset.l; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('resume').onclick = () => { audio(); const c = CAMP.has(), s = load(); if (c && !(s && s.G.camp == null)) CAMP.restore(); else if (s) restore(s); };
+  document.querySelectorAll('.side').forEach(b => b.onclick = () => { if (!PARTIES.libre()) { parties(PLEIN); return; } PARTIES.neuve(single ? 'b' : 'c'); if (single) { sc = BATAILLES.find(q => q.id === $('one').value); begin(b.dataset.side); } else { audio(); CAMP.start(b.dataset.side, level); } });
+  document.querySelectorAll('#start .seg button').forEach(b => b.onclick = () => { if (b.dataset.m) { single = b.dataset.m === '1'; $('one').hidden = !single; document.querySelectorAll('.side em').forEach(e => e.textContent = single ? 'Jouer cette bataille' : 'Commencer la campagne'); } else level = +b.dataset.l; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('resume').onclick = () => { const p = PARTIES.liste()[0]; if (p) jouer(p.id); }; $('mes').onclick = () => { detail = null; parties(); };
   window.GAME = { play(id, side, lv, mod, camp) { sc = BATAILLES.find(b => b.id === id); level = lv; begin(side, mod, camp); }, resume() { const s = load(); if (s) { audio(); restore(s); } }, saved: load, sheet, close() { $('sheet').hidden = true; }, menu: () => menu() };
   let ended = false;
   function end() {
-    ended = true; if (G.camp != null) save(); else try { localStorage.removeItem(KEY); } catch (_) { } const o = G.over, win = o.w === G.player;
+    ended = true; if (G.camp != null) save(); else PARTIES.efface(PARTIES.cur); const o = G.over, win = o.w === G.player;
     const T = sc.ends[o.w], mx = Math.max(o.F, o.P, sc.hist.F, sc.hist.P);
     const bar = (n, v, c, h) => `<span>${n}</span><div><i style="width:${100 * v / mx}%;background:${c}"></i></div><b>${nf(v)}</b>`;
     sheet(`<h2>${o.w === 'N' ? 'Match nul' : win ? 'Victoire' : 'Défaite'} : ${/^(L[ae]s? |L\u2019|Une? |Comme )/.test(T[0]) ? T[0][0].toLowerCase() + T[0].slice(1) : T[0]}</h2><p>${T[1]}</p><h3>Pertes dans ta bataille</h3><div class="loss">${bar('Français', o.F, '#a3202c')}${bar('Allemands', o.P, '#1f3f6b')}</div>
@@ -629,10 +656,13 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && G) { save(); if (!G.over) paused = true; } });
   // une nouvelle version de la page reprend la partie là où elle en était
   addEventListener('DOMContentLoaded', () => {
-    size(); menu(); requestAnimationFrame(frame);
+    { const p = PARTIES.liste()[0]; if (p && NIVO[p.lv]) level = p.lv; } size(); menu(); requestAnimationFrame(frame);
     const hot = window.claude && window.claude.hot;
-    if (hot && hot.snapshot) hot.snapshot(() => { const c = CAMP.state(); return { s: G && !G.over ? { G: { ...G, ev: undefined }, cam: { ...cam } } : null, c: c || null, w: document.body.classList.contains('camp') }; });
-    const boot = d => { if (d && d.c && d.c.v) CAMP.set(d.c); if (d && d.s && d.s.G && d.s.G.v === 2) restore(d.s); else if (d && d.w && d.c) CAMP.restore(); };
+    if (hot && hot.snapshot) hot.snapshot(() => { const c = CAMP.state(); return { p: PARTIES.cur, s: G && !G.over ? { G: { ...G, ev: undefined }, cam: { ...cam } } : null, c: c || null, w: document.body.classList.contains('camp') }; });
+    const boot = d => {
+      if (d && (d.s || d.c)) { const seule = d.s && d.s.G && d.s.G.camp == null, k = seule ? 'b' : 'c', q = PARTIES.liste().find(p => p.k === k); if (!d.s && !d.w) return; // à l'accueil
+        if (!(d.p && PARTIES.info(d.p) ? PARTIES.ouvre(d.p) : q ? PARTIES.ouvre(q.id) : PARTIES.neuve(k))) return; if (seule) d.c = null; }
+      if (d && d.c && d.c.v) { CAMP.set(d.c); CAMP._.store(); } if (d && d.s && d.s.G && d.s.G.v === 2) { restore(d.s); save(); } else if (d && d.w && d.c) CAMP.restore(); };
     if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
   });
   window.__mlt = { get G() { return G; }, cam, sx, sy, sel, poignee };

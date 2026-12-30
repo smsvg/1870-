@@ -1,6 +1,6 @@
 // La campagne : une carte peinte où les missions apparaissent au fil de la guerre, chapitre par chapitre, avant chaque grande bataille.
 {
-  const $ = i => document.getElementById(i), KEY = 'g1870-campagne', nf = n => Math.round(n).toLocaleString('fr-FR');
+  const $ = i => document.getElementById(i), nf = n => Math.round(n).toLocaleString('fr-FR');
   const SC = id => BATAILLES.find(b => b.id === id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let C = null, sel = null, notes = null;
 
@@ -139,7 +139,7 @@
   function chapitre() { C.ch++; C.infl = (C.rep >= 60 ? 1 : 0) + ARS.gen(C, 'infl'); C.pol += C.infl; depot(); }
   function next(b) { const c = ch(); if (b === c.g || (!c.g && !c.m.some(open))) { for (const m of c.m) if (open(m)) { const h = SC(m).hist; settle(m, h.w, h.F, h.P, null, true); } chapitre(); } }
   const ended = () => C.rep <= 0 || C.ch >= CH.length;
-  function store() { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (_) { } }
+  function store() { if (C) PARTIES.ecrire('c', C, { k: 'c', s: C.player, lv: C.level, ch: C.ch, fin: ended() }); }
   function up(c) { // reprend une campagne commencée avec l'ancienne carte
     if (!c) return c; if (c.v === 2) return caisse(c.arg != null ? coup(c) : PLUS8(coup(ars(c)))); if (c.v !== 1) return null; const n = { v: 2, player: c.player, level: c.level, ch: 0, res: c.res || {}, units: c.units || {}, will: c.will, loss: c.loss, rec: c.rec, mat: c.mat, off: c.off, rep: 50, seen: -1, cur: null };
     while (n.ch < CH.length - 1 && CH[n.ch].g && n.res[CH[n.ch].g]) n.ch++; return caisse(PLUS8(coup(ars(n))));
@@ -150,7 +150,7 @@
     if (c.tech) return c; c.tech = []; c.app = []; c.renf = []; c.pol = 2 + 2 * c.ch; c.sci = 2 + 2 * c.ch;
     for (const k in c.units) if (k[0] === c.player) { const r = c.units[k]; c.mat += [0, 1, 3][r.arm || 0]; r.arm = 0; if (r.off) { r.o = { x: 60, s: [], k: 0 }; r.off = 0; } } return c;
   }
-  const load = () => { try { return up(JSON.parse(localStorage.getItem(KEY))); } catch (_) { return null; } };
+  const load = () => { try { return up(PARTIES.lire('c')); } catch (_) { return null; } };
 
   // ---------- Carte ----------
   const px = (lat, lon) => [(lon + 2) * 66.3, (51.2 - lat) * 100];
@@ -275,15 +275,15 @@
     else { const X = { F: ['La France impose la paix', 'Les armées de la République tiennent encore. Bismarck préfère négocier : la France garde l’Alsace et la Lorraine.'], P: ['L’Empire allemand est né', 'Paris a faim et les armées de secours sont battues. La France cède l’Alsace et une partie de la Lorraine, et paie cinq milliards de francs.'], N: ['Une paix sans vainqueur', 'Les deux pays sont épuisés. Un congrès européen fixe la frontière, et chacun prépare déjà la revanche.'] }[w]; h = `<h2>${w === 'N' ? '' : me ? 'Victoire : ' : 'Défaite : '}${X[0]}</h2><p>${X[1]}</p>`; }
     const R = Object.values(C.res).filter(r => !r.skipped); $('wcard').innerHTML = h + `<p>${R.filter(r => r.w === C.player).length} victoires en ${R.length} combats. Pertes : ${nf(C.loss.F)} Français et ${nf(C.loss.P)} Allemands.</p><div class="btns"><button class="go" data-w="home">Nouvelle campagne</button></div>`;
   }
-  const finish = o => { C.cur = null; next(o.b); store(); notes = o; const k = C.seen < C.ch; show(k); };
+  const finish = o => { C.cur = null; next(o.b); store(); PARTIES.ote('b'); notes = o; const k = C.seen < C.ch; show(k); };
   $('wcard').onclick = $('wnav').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; if (b.dataset.pick) return pick(b.dataset.pick); const a = b.dataset.w;
     if (a === 'back') pick(null); if (NAV.some(n => n[0] === a)) { vue.v = a; vue.u = null; army(); } if (a === 'end') { const m = ch().m.find(open); if (m) { const h = SC(m).hist; settle(m, h.w, h.F, h.P, null, true); } chapitre(); store(); show(); }
     if (a === 'fight') { hide(); C.cur = sel; store(); GAME.play(sel, C.player, C.level, modFor(sel), Object.values(C.res).filter(r => r.played).length); } if (a === 'resume') { hide(); GAME.resume(); }
     if (a === 'hist') { const sc = SC(sel); GAME.sheet(`<h2>Laisser l’histoire décider ?</h2><p>${sc.name} se terminera comme le ${sc.date} : ${sc.hist.w === 'F' ? 'victoire française' : sc.hist.w === 'P' ? 'victoire allemande' : 'combat indécis'}, environ ${nf(sc.hist.F)} pertes françaises et ${nf(sc.hist.P)} allemandes.</p><div class="btns"><button data-h="1" class="go">Oui, avancer</button><button data-close>Non</button></div>`); }
-    if (a === 'home') { try { localStorage.removeItem(KEY); } catch (_) { } C = null; hide(); GAME.menu(); }
+    if (a === 'home') { PARTIES.efface(PARTIES.cur); C = null; hide(); GAME.menu(); }
   };
-  $('wmenu').onclick = () => GAME.sheet('<h2>La guerre de 1870</h2><p>Touche un médaillon sur la carte pour voir une mission. Les missions rapportent des renforts et préparent la grande bataille du chapitre, le médaillon rouge.</p><p>Ta réputation monte avec les victoires et baisse avec les défaites. À 60 ou plus, elle rapporte un point politique par chapitre. À zéro, tu perds ton commandement.</p><p>Les quatre boutons du bas restent toujours là. <b>Armée :</b> touche une brigade pour choisir son effectif, son chef et ses armes. <b>Armes :</b> achète les armes débloquées pour toute l’armée d’un geste, ou brigade par brigade. L’argent vient de chaque bataille, avec une prime pour les pertes ennemies. <b>Techno :</b> les études débloquent de nouvelles armes. <b>Politique :</b> les points gagnés au combat achètent appuis, renforts et faveurs.</p><p>La partie est enregistrée sur cet appareil à chaque étape.</p><div class="btns"><button data-close class="go">Continuer</button><button data-home="1">Accueil</button></div>' + (facile() ? '<p>Difficulté : <b>facile</b>.</p>' : '<div class="btns"><button data-facile="1">Passer cette campagne en facile<small>points offerts tout de suite, gains bien plus rapides</small></button></div>'));
+  $('wmenu').onclick = () => GAME.sheet('<h2>La guerre de 1870</h2><p>Touche un médaillon sur la carte pour voir une mission. Les missions rapportent des renforts et préparent la grande bataille du chapitre, le médaillon rouge.</p><p>Ta réputation monte avec les victoires et baisse avec les défaites. À 60 ou plus, elle rapporte un point politique par chapitre. À zéro, tu perds ton commandement.</p><p>Les quatre boutons du bas restent toujours là. <b>Armée :</b> touche une brigade pour choisir son effectif, son chef et ses armes. <b>Armes :</b> achète les armes débloquées pour toute l’armée d’un geste, ou brigade par brigade. L’argent vient de chaque bataille, avec une prime pour les pertes ennemies. <b>Techno :</b> les études débloquent de nouvelles armes. <b>Politique :</b> les points gagnés au combat achètent appuis, renforts et faveurs.</p><p>La partie est enregistrée sur cet appareil à chaque étape, dans son propre emplacement.</p><div class="btns"><button data-close class="go">Continuer</button><button data-parties="1">Mes parties</button><button data-home="1">Accueil</button></div>' + (facile() ? '<p>Difficulté : <b>facile</b>.</p>' : '<div class="btns"><button data-facile="1">Passer cette campagne en facile<small>points offerts tout de suite, gains bien plus rapides</small></button></div>'));
   // ---------- Le camp : armée, technologies, politique ----------
   const vue = { f: {}, s: 'a', msg: '', av: null, p: 'app', a: 'inf', o: '', v: 'army', c: '', u: null, t: 'tir', y: 0 }, ico = { inf: 'Infanterie', cav: 'Cavalerie', art: 'Artillerie', mit: 'Mitrailleuses' }, SI = () => C.player === 'F' ? 0 : 1;
   const puces = f => { const L = ARS.dire(f); return L.length ? `<span class="pu">${L.map(([t, ok]) => `<i class="${ok ? 'up' : 'dn'}">${t}</i>`).join('')}</span>` : ''; };
@@ -441,8 +441,8 @@
   }
   window.CAMP = {
     start(side, level) { C = { v: 2, player: side, level, ch: 0, res: {}, units: {}, will: { F: 100, P: 100 }, loss: { F: 0, P: 0 }, rec: 2000, mat: 5, off: 2, pol: 2, sci: 2, m8: 1, tech: [], app: [], renf: [], rep: [70, 60, 50][level], seen: -1, cur: null }; coup(C); caisse(C); notes = null; store(); show(true); },
-    has: () => { const c = load(); return c && { side: c.player, d: CH[Math.min(c.ch, CH.length - 1)].d }; },
-    restore() { C = C || load(); if (C) show(); }, leave: hide, state: () => C, set(c) { C = up(c); },
+    chap: i => CH[Math.min(i || 0, CH.length - 1)], oublie() { C = null; sel = null; notes = null; on = false; },
+    restore() { C = C || load(); if (C) show(); return !!C; }, leave: hide, state: () => C, set(c) { C = up(c); },
     done(G) { C = C || load(); const b = C.cur || list().find(open); finish(settle(b, G.over.w, G.over.F, G.over.P, G)); },
     click(d) { // boutons posés dans une fenêtre de la campagne
             if (d.go) { GAME.close(); if (!ended() && C.seen < C.ch) { dispatch(); } else born = Math.max(born, performance.now() - 9999); return true; }
