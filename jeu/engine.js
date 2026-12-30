@@ -98,7 +98,7 @@
     const mod = opt.mod || {}, nob = OOB.length + (mod.add || []).length;
     OOB.concat(mod.add || []).forEach((o, i) => {
       let [side, corps, type, name, men, x, y, at, q, g] = o;
-      const m = (mod.unit && mod.unit(side, name, type)) || {}; men = Math.round(men * (m.men || 1)); q = (q + (m.q || 0)) * (SC.val ? SC.val[side] : 1) * (side !== G.player && (!G.auto || G.essai) ? NIV.q[G.level] : 1); if (men < 200) return; const bts = decoupe(type, name, men, nob), W1 = width({ type, men: men / bts.length, bt: 1 }), B = bloc(bts.length, type, W1);
+      const m = (mod.unit && mod.unit(side, name, type, men)) || {}; men = Math.round(men * (m.men || 1)); q = (q + (m.q || 0)) * (SC.val ? SC.val[side] : 1) * (side !== G.player && (!G.auto || G.essai) ? NIV.q[G.level] : 1); if (men < (m.n ? 50 : 200)) return; const bts = decoupe(type, name, men, nob), W1 = width({ type, men: men / bts.length, bt: 1 }), B = bloc(bts.length, type, W1);
       if (at > START && mod.shift) at = Math.max(START, at + (mod.shift[side] || 0)); const ib = i;
       const d0 = SC.face ? SC.face[side] : side === 'F' ? Math.PI : 0;
       bts.forEach((bt, j) => { const [px, py] = B[j], id = G.units.length, n = Math.round(men / bts.length), X = clamp(x - Math.sin(d0) * px - Math.cos(d0) * py, 60, W - 60), Y = clamp(y + Math.cos(d0) * px - Math.sin(d0) * py, 60, H - 60); G.units.push({
