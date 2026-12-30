@@ -92,7 +92,7 @@
 
   // ---------- Technologies : trois branches de cinq, de haut en bas ----------
   // fx : effets pour toute l'armée, par type de troupe ('*' : toutes) ; g : effets de campagne
-  const BRANCHES = ['Infanterie', 'Artillerie', 'État-major'];
+  const BRANCHES = ['Infanterie', 'Artillerie', 'État-major', 'Cavalerie'];
   const TECHS = [
     { id: 'tir', b: 0, l: 0, c: 2, r: [], n: ['Instruction du tir', 'École de tir'], fx: { inf: { p: 1.05 } }, x: ['Les bataillons s’exercent enfin à la hausse. Tir de l’infanterie plus juste.', 'Les recrues tirent sur cible toute l’année. Tir de l’infanterie plus juste.'] },
     { id: 'cart', b: 0, l: 1, c: 2, r: ['tir'], n: ['Parcs de munitions', 'Colonnes de munitions'], x: ['Les munitions rejoignent la ligne de feu.', 'Les munitions rejoignent la ligne de feu.'] },
@@ -108,7 +108,20 @@
     { id: 'tele', b: 2, l: 1, c: 2, r: ['sante'], n: ['Télégraphe de campagne', 'Télégraphe de campagne'], fx: { '*': { del: .65 } }, x: ['Les ordres arrivent plus vite aux brigades éloignées de leur général.', 'Les ordres arrivent plus vite aux brigades éloignées de leur général.'] },
     { id: 'rail', b: 2, l: 2, c: 3, r: ['tele'], n: ['Chemins de fer', 'Chemins de fer'], g: { rail: 15, rec: 1.15 }, x: ['Tes renforts arrivent 15 minutes plus tôt en bataille, et les combats rapportent 15 % de recrues en plus.', 'Tes renforts arrivent 15 minutes plus tôt en bataille, et les combats rapportent 15 % de recrues en plus.'] },
     { id: 'ecole', b: 2, l: 3, c: 4, r: ['rail'], n: ['École d’état-major', 'Académie de guerre'], g: { oxp: 1.4 }, x: ['Tes officiers gagnent 40 % d’expérience en plus.', 'Tes officiers gagnent 40 % d’expérience en plus.'] },
-    { id: 'corps', b: 2, l: 4, c: 5, r: ['ecole'], n: ['Esprit de corps', 'Tactique d’initiative'], fx: { '*': { mo: 1.08, rl: 1.2 } }, x: ['Les régiments se connaissent et se soutiennent sous le feu.', 'L’Auftragstaktik : chaque chef sait quoi faire sans attendre l’ordre.'] }
+    { id: 'corps', b: 2, l: 4, c: 5, r: ['ecole'], n: ['Esprit de corps', 'Tactique d’initiative'], fx: { '*': { mo: 1.08, rl: 1.2 } }, x: ['Les régiments se connaissent et se soutiennent sous le feu.', 'L’Auftragstaktik : chaque chef sait quoi faire sans attendre l’ordre.'] },
+    { id: 'feux', b: 0, l: 5, c: 5, r: ['rep'], n: ['Feux de salve', 'Feux de peloton'], fx: { inf: { p: 1.08 } }, x: ['Les officiers gardent la troupe en main et font tirer tout le rang ensemble.', 'Les chefs de peloton désignent le but et font tirer tout le rang ensemble.'] },
+    { id: 'local', b: 0, l: 6, c: 6, r: ['feux'], n: ['Combat de village', 'Combat de village'], fx: { inf: { cv: .92, ml: 1.1 } }, x: ['Murs crénelés, rues barrées, maisons reliées entre elles : Bazeilles et Châteaudun ont fait école.', 'Bazeilles et Le Bourget ont appris à prendre les maisons une par une.'] },
+    { id: 'obus', b: 1, l: 5, c: 5, r: ['siege'], n: ['Obus à balles', 'Obus incendiaires'], fx: { art: { p: 1.1 } }, x: ['L’obus éclate en l’air et crible la ligne ennemie.', 'Les batteries mettent le feu aux villages tenus par l’ennemi.'] },
+    { id: 'obs', b: 1, l: 6, c: 6, r: ['obus'], n: ['Postes d’observation', 'Postes d’observation'], fx: { art: { r: 1.08, cv: .92 }, mit: { cv: .92 } }, x: ['Un officier monté au clocher corrige le tir, et les pièces restent derrière la crête.', 'Un officier monté au clocher corrige le tir, et les pièces restent derrière la crête.'] },
+    { id: 'cartes', b: 2, l: 5, c: 5, r: ['corps'], n: ['Cartes d’état-major', 'Cartes d’état-major'], fx: { '*': { sp: 1.06, del: .85 } }, x: ['En août, les officiers ont reçu des cartes d’Allemagne. Ils ont enfin celles de France.', 'Chaque officier marche avec une bonne carte de France dans sa sacoche.'] },
+    { id: 'depot', b: 2, l: 6, c: 6, r: ['cartes'], n: ['Camps d’instruction', 'Bataillons de dépôt'], fx: { '*': { xpt: 1.25 } }, g: { rec: 1.2 }, x: ['Conlie, Toulouse et d’autres camps rassemblent les mobilisés. Les combats rapportent 20 % de recrues en plus.', 'Chaque régiment instruit ses remplaçants au pays. Les combats rapportent 20 % de recrues en plus.'] },
+    { id: 'remonte', b: 3, l: 0, c: 2, r: [], n: ['Dépôts de remonte', 'Haras de Trakehnen'], fx: { cav: { wd: .82 } }, x: ['Des chevaux mieux choisis, et mieux nourris en campagne.', 'Le haras de Prusse-Orientale fournit des chevaux endurants.'] },
+    { id: 'patr', b: 3, l: 1, c: 2, r: ['remonte'], n: ['Service d’éclaireurs', 'Patrouilles d’officiers'], fx: { cav: { sp: 1.08, del: .8 } }, x: ['La cavalerie apprend à chercher l’ennemi au lieu de l’attendre.', 'De petits groupes bien montés percent loin devant l’armée.'] },
+    { id: 'manege', b: 3, l: 2, c: 3, r: ['patr'], n: ['École de Saumur', 'École de Hanovre'], fx: { cav: { ml: 1.12 } }, x: ['Les écuyers de Saumur forment des sabreurs hors pair.', 'L’institut d’équitation militaire forme des cavaliers sûrs au choc.'] },
+    { id: 'apied', b: 3, l: 3, c: 4, r: ['manege'], n: ['Combat à pied', 'Combat à pied'], fx: { cav: { p: 1.2, cv: .92 } }, x: ['On laisse les chevaux à l’abri et on tient un bois à la carabine.', 'On laisse les chevaux à l’abri et on tient un bois à la carabine.'] },
+    { id: 'divcav', b: 3, l: 4, c: 4, r: ['apied'], n: ['Brigades de réserve', 'Divisions de cavalerie'], fx: { cav: { mo: 1.12, rl: 1.2 } }, x: ['Les escadrons gardés en réserve restent frais pour l’heure décisive.', 'La cavalerie est réunie en grandes divisions qui marchent seules.'] },
+    { id: 'volant', b: 3, l: 5, c: 5, r: ['divcav'], n: ['Artillerie à cheval', 'Artillerie à cheval'], fx: { cav: { p: 1.1 }, art: { sp: 1.15 } }, x: ['Des batteries légères suivent la cavalerie au trot.', 'Des batteries légères suivent la cavalerie au trot.'] },
+    { id: 'rideau', b: 3, l: 6, c: 6, r: ['volant'], n: ['Corps francs à cheval', 'Rideau de cavalerie'], fx: { cav: { sp: 1.08, ml: 1.12 }, '*': { del: .9 } }, x: ['Ils harcèlent les convois et rapportent des nouvelles de l’ennemi.', 'Les uhlans cachent la marche de l’armée et voient tout de l’ennemi.'] }
   ];
   const tech = id => TECHS.find(t => t.id === id);
 
@@ -125,7 +138,15 @@
     { id: 'ballons', c: 3, ch: 4, n: ['Ballons de Paris', 'Chasse aux ballons'], fx: { '*': { del: .75 } }, e: 'Ordres 25 % plus rapides', x: ['Les dépêches quittent Paris en ballon et y rentrent par pigeon.', 'La cavalerie intercepte ballons et courriers, et lit les plans de l’ennemi.'] },
     { id: 'usines', c: 4, n: ['Usines Cail', 'Forges de la Ruhr'], fx: { art: { p: 1.08 }, mit: { p: 1.08 } }, e: '+8 % de feu pour l’artillerie', x: ['Les ateliers de Grenelle fondent des canons jour et nuit.', 'L’acier de la Ruhr alimente batteries et munitions.'] },
     { id: 'diplo', c: 4, n: ['Tournée de Thiers', 'Amitié du tsar'], g: { infl: 1 }, e: '+1 point politique à chaque chapitre', x: ['À l’automne 1870, Thiers plaide la cause française à Londres, Vienne, Saint-Pétersbourg et Florence.', 'La neutralité bienveillante d’Alexandre II couvre la frontière de l’Est.'] },
-    { id: 'ministre', c: 3, n: ['Gambetta à Tours', 'Roon au ministère'], fx: { '*': { rl: 1.25, xpt: 1.25 } }, e: '+25 % de ralliement et d’apprentissage', x: ['Parti en ballon le 7 octobre 1870, il lève des armées nouvelles.', 'Le père de la réforme militaire remplit les rangs sans relâche.'] }
+    { id: 'ministre', c: 3, n: ['Gambetta à Tours', 'Roon au ministère'], fx: { '*': { rl: 1.25, xpt: 1.25 } }, e: '+25 % de ralliement et d’apprentissage', x: ['Parti en ballon le 7 octobre 1870, il lève des armées nouvelles.', 'Le père de la réforme militaire remplit les rangs sans relâche.'] },
+    { id: 'souscr', c: 4, ch: 4, n: ['Souscription des canons', 'Dons patriotiques'], fx: { art: { p: 1.04 }, mit: { p: 1.04 } }, g: { mat: 1 }, e: '+1 matériel après chaque combat, +4 % de feu pour l’artillerie', x: ['À Paris, des lectures des Châtiments de Victor Hugo paient des canons.', 'Villes et associations collectent pour équiper l’armée.'] },
+    { id: 'hiver', c: 3, n: ['Ateliers d’habillement', 'Colis des familles'], fx: { '*': { wd: .85 } }, e: '−15 % de fatigue', x: ['Couturières et tanneurs travaillent pour des soldats mal chaussés.', 'Laine, tabac et chaussettes partent chaque semaine vers le front.'] },
+    { id: 'reserve', c: 3, n: ['Garde mobile instruite', 'Réserves instruites'], fx: { '*': { xpt: 1.35 } }, e: '+35 % d’apprentissage', x: ['Le maréchal Niel la voulait dès 1868. Elle s’exerce enfin.', 'Le service obligatoire donne des réservistes déjà formés.'] },
+    { id: 'chefgen', c: 5, n: ['Freycinet à la Guerre', 'Moltke a carte blanche'], fx: { '*': { sp: 1.06, del: .8 } }, e: '+6 % de vitesse, ordres 20 % plus rapides', x: ['Un ingénieur prend en main les armées de province.', 'Marcher séparément, frapper ensemble.'], ch: 4 },
+    { id: 'voies', c: 4, n: ['Accord des compagnies', 'Sections de chemin de fer'], g: { rail: 10 }, e: 'Renforts 10 min plus tôt en bataille', x: ['Est, Nord et Paris-Lyon mettent leurs wagons au service de l’armée.', 'Des troupes spéciales réparent les voies derrière l’armée.'] },
+    { id: 'honneur', c: 3, n: ['Légion d’honneur', 'Pour le Mérite'], fx: { '*': { ml: 1.08 } }, g: { oxp: 1.1 }, e: '+8 % au corps à corps, +10 % d’expérience pour les officiers', x: ['La croix se remet sur le champ de bataille.', 'La plus haute distinction prussienne, pour les chefs qui forcent la décision.'] },
+    { id: 'regime', c: 5, ch: 4, n: ['La République proclamée', 'L’unité allemande'], fx: { '*': { mo: 1.06 } }, g: { rec: 1.12 }, e: '+6 % de sang-froid, +12 % de recrues', x: ['Le 4 septembre 1870, Paris renverse l’Empire et veut continuer la guerre.', 'Les États du Sud négocient leur entrée dans la Confédération. L’Empire est proche.'] },
+    { id: 'savants', c: 4, ch: 5, n: ['Pigeons et microfilms', 'Siemens et le télégraphe'], g: { sci: 1 }, fx: { '*': { del: .9 } }, e: '+1 étude après chaque grande bataille, ordres 10 % plus rapides', x: ['Le photographe Dagron réduit les dépêches, et des pigeons les portent à Paris.', 'Les ateliers de Berlin fournissent câbles et appareils aux armées.'] }
   ];
   // Coups : une carte jouée ne sert qu'à la prochaine bataille livrée. ret : retard des renforts ennemis, en minutes.
   const COUPS = [
@@ -134,7 +155,14 @@
     { id: 'munit', c: 2, n: ['Train de munitions', 'Train de munitions'], fx: { '*': { p: 1.12 } }, e: '+12 % de feu', x: ['Les voitures roulent toute la nuit vers la ligne de feu.', 'Les voitures roulent toute la nuit vers la ligne de feu.'] },
     { id: 'visite', c: 2, n: ['Le ministre au front', 'Le roi au front'], fx: { '*': { ml: 1.12, rl: 1.3 } }, e: '+12 % au corps à corps, +30 % de ralliement', x: ['Une revue, quelques croix remises, et la troupe repart avec du cœur.', 'Guillaume passe devant les régiments la veille du combat.'] },
     { id: 'espion', c: 1, n: ['Paysans et passeurs', 'Journaux ennemis'], fx: { '*': { del: .5, sp: 1.06 } }, e: 'Ordres deux fois plus rapides, +6 % de vitesse', x: ['Les gens du pays connaissent chaque chemin creux.', 'La presse étrangère révèle parfois la marche d’une armée entière, comme avant Sedan.'] },
-    { id: 'treve', c: 1, n: ['Trêve des blessés', 'Trêve des blessés'], fx: { '*': { am: .2 } }, e: '20 % des pertes reviennent', x: ['Les deux camps relèvent leurs hommes avant la nuit.', 'Les deux camps relèvent leurs hommes avant la nuit.'] }
+    { id: 'treve', c: 1, n: ['Trêve des blessés', 'Trêve des blessés'], fx: { '*': { am: .2 } }, e: '20 % des pertes reviennent', x: ['Les deux camps relèvent leurs hommes avant la nuit.', 'Les deux camps relèvent leurs hommes avant la nuit.'] },
+    { id: 'pioches', c: 2, n: ['Nuit de terrassement', 'Pionniers à l’ouvrage'], fx: { '*': { dig: 2, cv: .94 } }, e: 'Retranchement deux fois plus rapide, 6 % de pertes en moins', x: ['Pelles et pioches travaillent jusqu’à l’aube.', 'Pelles et pioches travaillent jusqu’à l’aube.'] },
+    { id: 'reperes', c: 1, n: ['Distances repérées', 'Distances repérées'], fx: { '*': { r: 1.08 } }, e: '+8 % de portée', x: ['Un arbre, une ferme, une borne : chaque hausse est réglée d’avance.', 'Un arbre, une ferme, une borne : chaque hausse est réglée d’avance.'] },
+    { id: 'repos', c: 1, n: ['Journée de repos', 'Journée de repos'], fx: { '*': { wd: .72 } }, e: '−28 % de fatigue', x: ['Une soupe chaude, une vraie nuit, et les jambes reviennent.', 'Une soupe chaude, une vraie nuit, et les jambes reviennent.'] },
+    { id: 'chant', c: 2, n: ['La Marseillaise', 'La Garde au Rhin'], fx: { '*': { ml: 1.15, mo: 1.08 } }, e: '+15 % au corps à corps, +8 % de sang-froid', x: ['Interdite sous l’Empire, elle revient avec la guerre et donne du cœur aux colonnes.', 'Die Wacht am Rhein, le chant que toute l’armée allemande connaît.'] },
+    { id: 'sentiers', c: 1, n: ['Chemins de traverse', 'Marche de nuit'], fx: { '*': { sp: 1.12 } }, e: '+12 % de vitesse', x: ['Un garde forestier guide la colonne.', 'Les colonnes partent avant l’aube.'] },
+    { id: 'sabres', c: 2, n: ['Cavalerie rassemblée', 'Cavalerie rassemblée'], fx: { cav: { ml: 1.25, mo: 1.15, wd: .8 } }, e: 'Cavalerie : +25 % au corps à corps, +15 % de sang-froid, −20 % de fatigue', x: ['Tous les escadrons sont réunis pour un seul grand coup.', 'Tous les escadrons sont réunis pour un seul grand coup.'] },
+    { id: 'hauteur', c: 2, n: ['Ballon captif', 'Guetteurs au clocher'], fx: { '*': { del: .7 }, art: { p: 1.1, r: 1.05 } }, e: 'Ordres 30 % plus rapides, artillerie : +10 % de feu et +5 % de portée', x: ['L’aérostier Tissandier observe pour l’armée de la Loire.', 'Un officier et sa longue-vue suivent chaque mouvement.'] }
   ];
   const coup = id => COUPS.find(q => q.id === id);
   // Renforts : ils rejoignent toutes les grandes batailles à venir et gardent leurs pertes, leurs armes et leur chef.
@@ -145,13 +173,18 @@
       { id: 'marine', n: 'Batteries de marine', ty: 'art', men: 500, q: 1.15, c: 3, x: 'Des canonniers de la flotte envoyés à terre.' },
       { id: 'afrique', n: 'Chasseurs d’Afrique', ty: 'cav', men: 900, q: 1.25, c: 2, x: 'La cavalerie légère d’Algérie, sur ses chevaux barbes.' },
       { id: 'garib', n: 'Chemises rouges de Garibaldi', ty: 'inf', men: 3000, q: 1, c: 3, ch: 4, x: 'Le vieux général italien offre son épée à la République.' },
-      { id: 'goum', n: 'Éclaireurs algériens', ty: 'cav', men: 700, q: 1.1, c: 2, ch: 4, x: 'Des cavaliers d’Algérie en burnous, envoyés à l’armée de la Loire.' }],
+      { id: 'goum', n: 'Éclaireurs algériens', ty: 'cav', men: 700, q: 1.1, c: 2, ch: 4, x: 'Des cavaliers d’Algérie en burnous, envoyés à l’armée de la Loire.' },
+      { id: 'marins', n: 'Fusiliers marins', ty: 'inf', men: 2200, q: 1.25, c: 4, ch: 4, x: 'Des marins à terre, parmi les troupes les plus solides de la Défense nationale.' },
+      { id: 'zpont', n: 'Zouaves pontificaux', ty: 'inf', men: 1500, q: 1.35, c: 3, ch: 5, x: 'Rentrés de Rome avec Charette, ils deviennent les Volontaires de l’Ouest.' }],
     P: [
       { id: 'lauen', n: 'Chasseurs de Lauenbourg', ty: 'inf', men: 2400, q: 1.2, c: 4, x: 'Des tireurs forestiers du 9e bataillon.' },
       { id: 'krupp', n: 'Artillerie de réserve Krupp', ty: 'art', men: 500, q: 1.1, c: 3, x: 'Des batteries toutes neuves, livrées depuis Essen.' },
       { id: 'mort', n: 'Hussards de la Mort', ty: 'cav', men: 900, q: 1.2, c: 2, x: 'Dolman noir et tête de mort au bonnet.' },
       { id: 'landw', n: 'Landwehr de Poméranie', ty: 'inf', men: 3300, q: .95, c: 3, x: 'Des pères de famille solides, rappelés sous les drapeaux.' },
-      { id: 'feldl', n: 'Batterie Feldl', ty: 'mit', men: 200, q: 1, c: 2, ch: 4, x: 'Les Bavarois alignent leurs premières mitrailleuses à l’automne 1870.' }]
+      { id: 'feldl', n: 'Batterie Feldl', ty: 'mit', men: 200, q: 1, c: 2, ch: 4, x: 'Les Bavarois alignent leurs premières mitrailleuses à l’automne 1870.' },
+      { id: 'fgarde', n: 'Fusiliers de la Garde', ty: 'inf', men: 2600, q: 1.25, c: 4, x: 'L’élite de Berlin, armée du Dreyse de fusilier.' },
+      { id: 'badois', n: 'Grenadiers badois', ty: 'inf', men: 2800, q: 1.1, c: 3, ch: 4, x: 'Les troupes de Bade se battent autour de Dijon et de Belfort.' },
+      { id: 'uhlg', n: 'Uhlans de la Garde', ty: 'cav', men: 900, q: 1.2, c: 2, x: 'Des lanciers rapides, toujours en avant de l’armée.' }]
   };
   const FAVEURS = [{ id: 'rec', n: 'Recrues', v: 3000, c: 1 }, { id: 'mat', n: 'Matériel', v: 4, c: 1 }, { id: 'off', n: 'Officiers', v: 2, c: 1 }, { id: 'sci', n: 'Études', v: 2, c: 2 }];
   // points d'influence et d'études selon l'issue : victoire, indécis, défaite
@@ -172,7 +205,7 @@
     F: 'Aubert Barrois Carnel Delmas Fournier Garnier-Lacour Hautecourt Joubert Kerdrel Lambert Marchand Noiret Orsini Perrin Roussel Saint-Aubin Tardieu Vasseur Villeneuve Chabrier Morvan Lestrade Bertin Dufresne Rochebrune Castelnau Mercadier Pontac Grandjean Leclair'.split(' '),
     P: 'von Arnsberg Brandt von Dahlen Eckert von Falken Gerlach von Hagenow Jansen von Kessel Lindner von Massow Neumann von Oertzen Preuss von Quast Richter von Salden Thiele von Uslar Voigt von Wartenberg Zimmer von Bredenfeld Kramer von Ellern Schirmer'.replace(/von /g, 'von_').split(' ').map(s => s.replace('_', ' '))
   };
-  const ANON = /\d|Artillerie|Mitrail|Franc|Garde|Volont|Mobil|Zouave|Fusilier|Légion|Cuirass|Dragon|Landwehr|Batterie|Tiraill|Chasseur|Hussard|Chemise|corps| II$/;
+  const ANON = /\d|Artillerie|Mitrail|Franc|Garde|Volont|Mobil|Zouave|Fusilier|Légion|Cuirass|Dragon|Landwehr|Batterie|Tiraill|Chasseur|Hussard|Grenadier|Uhlan|Chemise|corps| II$/;
   // chef d'origine : le général dont la brigade porte le nom, sinon un officier imaginaire
   function officier(side, name, rang) { // rang : nombre de chefs déjà perdus
     if (!rang && !ANON.test(name)) return { n: name.replace(/^Div\. /, '').replace(/ I$/, ''), t: 1 }; const L = NOMS[side]; return { n: L[(hash(name) + (rang || 0) * 7) % L.length], t: 0 };

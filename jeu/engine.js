@@ -141,7 +141,19 @@
   }
 
   // Front d'une unité déployée en ligne, en mètres ; il se resserre avec les pertes.
-  const width = u => u.type === 'gen' ? 60 : u.type === 'inf' ? (u.sk != null ? 130 + u.men * .5 : u.bt ? 60 + u.men * .16 : 180 + u.men * .125) : u.type === 'cav' ? (u.bt ? 50 : 160) + u.men * .24 : u.type === 'mit' ? (u.bt ? 130 : 260) : (u.bt ? 60 : 220) + u.men * .28;
+  // ---------- Formations ----------
+  // Chaque formation change le front (w), la vitesse (s), le feu (p), les pertes subies (c) et le corps à corps (m).
+  const FORMES = {
+    ligne: { n: 'Ligne', ty: 'inf cav art mit', w: 1, s: 1, p: 1, c: 1, m: 1 },
+    col: { n: 'Colonne', ty: 'inf cav', w: .38, s: 1.35, p: .4, c: 1.3, m: 1.12 },
+    disp: { n: 'Dispersé', ty: 'inf cav art mit', w: 1.3, s: 1.05, p: .92, c: .76, m: .72 },
+    carre: { n: 'Carré', ty: 'inf', w: .5, s: .3, p: .55, c: 1.3, m: 1 }
+  };
+  const forme = u => u.fo && FORMES[u.fo] || FORMES.ligne, peutForme = (u, k) => !!FORMES[k] && u.sk == null && FORMES[k].ty.split(' ').includes(u.type);
+  // retranchement : tr compte les minutes de travail, la tranchée protège de face et se perd dès qu'on bouge
+  const TRAVAIL = 20, creuse = u => u.type !== 'cav' && u.type !== 'gen', abrite = u => u.tr >= TRAVAIL;
+  const width = u => width0(u) * forme(u).w;
+  const width0 = u => u.type === 'gen' ? 60 : u.type === 'inf' ? (u.sk != null ? 130 + u.men * .5 : u.bt ? 60 + u.men * .16 : 180 + u.men * .125) : u.type === 'cav' ? (u.bt ? 50 : 160) + u.men * .24 : u.type === 'mit' ? (u.bt ? 130 : 260) : (u.bt ? 60 : 220) + u.men * .28;
   const ends = u => { const w = width(u) * .42, px = -Math.sin(u.dir) * w, py = Math.cos(u.dir) * w; return [[u.x, u.y], [u.x + px, u.y + py], [u.x - px, u.y - py]]; };
   // distance entre deux lignes (centre et ailes)
   function gap(a, b) { let m = 1e18; const A = ends(a), B = ends(b); for (const p of A) for (const q of B) { const x = p[0] - q[0], y = p[1] - q[1], d = x * x + y * y; if (d < m) m = d; } return Math.sqrt(m); }
@@ -158,8 +170,10 @@
     if (!act(u) || u.st === 'rout') return false;
     if (locked(G, u)) return false;
     if (!parIA && u.side === G.player) u.main = o.k === 'halt' ? 1e9 : G.t;
+    if (o.k === 'form') { if (!peutForme(u, o.f) || u.st === 'melee') return false; if ((u.fn || u.fo || 'ligne') !== o.f) { u.fn = o.f; u.ft = G.t + 4; } return true; }
+    if (o.k === 'dig') { if (!creuse(u) || u.st === 'melee') return false; u.order = u.pend = null; u.st = 'idle'; u.run = false; if (!u.tr) u.tr = .01; u.main = 1e9; return true; }
     if (o.k === 'run') { u.run = !u.run; return true; }
-    if (o.k === 'face') { u.order = null; u.pend = null; u.want = o.a != null ? o.a : Math.atan2(o.y - u.y, o.x - u.x); u.keep = G.t + 40; u.piv = 1; return true; }
+    if (o.k === 'face') { u.tr = 0; u.order = null; u.pend = null; u.want = o.a != null ? o.a : Math.atan2(o.y - u.y, o.x - u.x); u.keep = G.t + 40; u.piv = 1; return true; }
     if (o.k === 'halt') { u.order = null; u.pend = null; if (u.st !== 'melee') u.st = 'idle'; return true; }
     if (o.k === 'back') {
       const e = nearest(G, u, x => x.vis || x.near < 1500), a = e ? Math.atan2(u.y - e.y, u.x - e.x) : Math.atan2(SC.home[u.side][1] - u.y, SC.home[u.side][0] - u.x);
@@ -167,6 +181,7 @@
       return true;
     }
     if (o.k === 'charge' && noCharge(G, u)) return false;
+    if (o.k === 'charge' && u.fo === 'carre') { u.fo = u.fn = null; u.ft = 0; }
     const d = o.k === 'charge' ? Math.min(2, delayOf(G, u)) : delayOf(G, u); // le clairon porte plus vite qu'une estafette
     // les ordres prussiens partent tout de suite ; côté français, une estafette doit d'abord arriver
     u.pend = { o, at: G.t + d, from: G.t };
@@ -191,11 +206,11 @@
     }
     return b;
   }
-  const flankOf = (u, e) => e.sk == null && Math.abs(ang(Math.atan2(u.y - e.y, u.x - e.x) - e.dir)) > 1.05;
+  const flankOf = (u, e) => e.sk == null && e.fo !== 'carre' && Math.abs(ang(Math.atan2(u.y - e.y, u.x - e.x) - e.dir)) > 1.05;
   // Le choc, une seule fois par charge : l'élan ébranle l'adversaire, sauf la cavalerie lancée de face sur une infanterie solide.
   function shock(G, u, e) {
     u.order.hit = 1; u.imp = G.t; const fl = flankOf(u, e), w = u.wind / 100, ratio = clamp(u.men * (u.type === 'cav' ? 2.6 : 1) / Math.max(200, e.men), .4, 1.6);
-    const wall = u.type === 'cav' && e.type === 'inf' && !fl && e.morale > 55 && e.sk == null;
+    const wall = u.type === 'cav' && e.type === 'inf' && !fl && e.morale > (e.fo === 'carre' ? 25 : 55) && e.sk == null;
     e.morale = Math.max(0, e.morale - (wall ? 4 : 20) * ratio * (.35 + .65 * w) * (fl ? 1.7 : 1) * (cover(e) < .7 ? .6 : 1) / e.q); if (wall) u.morale = Math.max(0, u.morale - 12); if (fl) e.shk = G.t;
     if (G.ev && (u.vis || e.vis)) G.ev.push({ k: 'choc', x: (u.x + e.x) / 2, y: (u.y + e.y) / 2, u: u.id });
     if ((u.side === G.player || e.side === G.player || G.auto) && dit(G, u, 'a', 15)) log(G, wall ? 'La charge se brise sur ' + label(e) : cap(label(u)) + pl(u, ' aborde ', ' abordent ') + label(e) + (fl ? ' de flanc' : ''), u.side, u);
@@ -225,7 +240,7 @@
   function detach(G, u) {
     if (!canSk(u) || u.st === 'rout' || locked(G, u)) return null;
     const n = Math.round(u.men * (u.bt ? .35 : .16)); u.men -= n; u.max -= n;
-    const k = { ...u, id: G.units.length, men: n, max: n, sk: u.id, bt: '', kills: 0, order: null, pend: null, st: 'idle', tgt: -1, still: 0, x: clamp(u.x + Math.cos(u.dir) * 380, 60, W - 60), y: clamp(u.y + Math.sin(u.dir) * 380, 60, H - 60), g: null, ai: G.units.length % 5 };
+    const k = { ...u, id: G.units.length, men: n, max: n, sk: u.id, fo: null, fn: null, ft: 0, tr: 0, bt: '', kills: 0, order: null, pend: null, st: 'idle', tgt: -1, still: 0, x: clamp(u.x + Math.cos(u.dir) * 380, 60, W - 60), y: clamp(u.y + Math.sin(u.dir) * 380, 60, H - 60), g: null, ai: G.units.length % 5 };
     G.units.push(k); return k;
   }
   function rejoin(G, k) { const u = k.sk != null && G.units[k.sk]; if (!u || !act(u) || dist(u, k) > 1100) return false; u.men += k.men; u.max += k.max; k.men = 0; k.st = 'gone'; k.merged = 1; return true; }
@@ -240,6 +255,8 @@
     const dig = clamp((u.still * fx(u, 'dig') - 10) / 40, 0, 1);
     if (u.type === 'inf') c *= 1 - dig * (u.side === 'F' ? .3 : .15);
     const w = work(u.x, u.y); if (w && !u.moving) c = Math.min(c, u.type === 'inf' ? (w === 2 ? .56 : .62) : .85); // mur crénelé ou tranchée
+    if (abrite(u)) c = Math.min(c * .75, u.type === 'inf' ? .56 : .68);
+    c *= forme(u).c;
     if (elan(u, 'tenir')) c *= .78;
     return c * fx(u, 'cv');
   }
@@ -256,6 +273,7 @@
     if (e.type === 'cav') p *= 1.15;
     if (u.type !== 'inf' && u.type !== 'cav' && terr(e.x, e.y) === 2) p *= 1.25;
     p *= LETHAL * fx(u, 'p') * (1 + .09 * (u.arm || 0)) * (SC.fire ? SC.fire[u.side] : 1) * cover(e) * m * (1 + clamp((height(u.x, u.y) - height(e.x, e.y)) / 150, -.12, .15));
+    p *= forme(u).p * (u.ft ? .6 : 1) * (u.tr && !abrite(u) ? .5 : 1);
     if (elan(u, 'feu')) p *= 1.3;
     if (u.moving) p *= u.type === 'inf' ? .35 : 0;
     if (u.side !== G.player && (!G.auto || G.essai)) p *= NIV.p[G.level];
@@ -287,7 +305,7 @@
     if (!best) { u.tgt = -1; if (near && !u.moving && !(u.keep > G.t)) u.want = Math.atan2(near.y - u.y, near.x - u.x); return; }
     u.tgt = best.id; u.fireT = G.t;
     const p = firepower(G, u, best, bd) * (.7 + .6 * rnd(G));
-    const a = Math.atan2(u.y - best.y, u.x - best.x), fa = Math.abs(ang(a - best.dir)), flank = fa > 1.05 && bd < 1500 && best.sk == null ? (fa > 2.1 ? 2 : 1) : 0;
+    const a = Math.atan2(u.y - best.y, u.x - best.x), fa = Math.abs(ang(a - best.dir)), flank = fa > 1.05 && bd < 1500 && best.sk == null && best.fo !== 'carre' ? (fa > 2.1 ? 2 : 1) : 0;
     if (flank) best.flk = G.t; u.wind = Math.max(0, u.wind - .1);
     if (!u.moving && u.st !== 'melee' && !(u.keep > G.t) && Math.abs(ang(a + Math.PI - u.dir)) > .3) u.want = a + Math.PI;
     if (G.ev && (u.vis || best.vis)) G.ev.push({ k: 'fire', u: u.id, e: best.id, p });
@@ -302,10 +320,11 @@
       if (u.type === 'cav') {
         if (ch) p *= 1.7;
         if (e.type === 'art' || e.type === 'mit') p *= 2.2;
-        if (e.type === 'inf') { const f = Math.abs(ang(Math.atan2(u.y - e.y, u.x - e.x) - e.dir)) > 1.6; p *= e.morale > 45 && !f ? .5 : 1.7; }
+        if (e.type === 'inf') { const f = Math.abs(ang(Math.atan2(u.y - e.y, u.x - e.x) - e.dir)) > 1.6; p *= e.fo === 'carre' && e.morale > 25 ? .3 : e.morale > 45 && !f ? .5 : 1.7; }
       }
+      if (u.fo === 'carre' && e.type === 'cav') p *= 1.6;
       if (e.type === 'inf' || e.fx) p *= .5 + .5 * cover(e); if (elan(u, 'elan') || elan(u, 'charge')) p *= 1.45;
-      return p * fx(u, 'ml') * (.4 + .6 * u.morale / 100) * u.q * (u.shk > G.t - 21 ? .5 : 1); // abordé de flanc, on se bat en désordre
+      return p * forme(u).m * fx(u, 'ml') * (.4 + .6 * u.morale / 100) * u.q * (u.shk > G.t - 21 ? .5 : 1); // abordé de flanc, on se bat en désordre
     };
     const pa = pow(a, b), pb = pow(b, a);
     hurt(G, b, pa * .0065 * dt * (.7 + .6 * rnd(G)), a, b.shk > G.t - 21 ? 5 : 2.6);
@@ -334,7 +353,8 @@
       }
       if (u.st === 'gone') continue;
       if (u.pend && G.t >= u.pend.at) { u.order = u.pend.o; u.pend = null; if (u.st === 'idle') u.st = 'idle'; if (u.order.k === 'charge' && (u.vis || u.side === G.player) && dit(G, u, 'c', 15)) log(G, cap(label(u)) + (u.type === 'cav' ? pl(u, ' charge !', ' chargent !') : pl(u, ' charge à la baïonnette !', ' chargent à la baïonnette !')), u.side, u); }
-      moveUnit(G, u, dt);
+      if (u.ft && G.t >= u.ft) { u.fo = u.fn === 'ligne' ? null : u.fn; u.fn = null; u.ft = 0; if (u.st === 'rout') u.fo = null; }
+      moveUnit(G, u, dt); if (u.moving || u.st === 'rout') u.tr = 0;
       if (u.want != null && !u.moving) { const w = (u.type === 'cav' || u.type === 'gen' || u.sk != null ? .35 : u.piv ? .32 : u.type === 'inf' ? .13 : .1) * dt; // un pivot ordonné va plus vite qu'une ligne surprise
         if (u.piv && Math.abs(ang(u.want - u.dir)) < .02) u.piv = 0; u.dir = ang(u.dir + clamp(ang(u.want - u.dir), -w, w)); }
     }
@@ -356,6 +376,8 @@
       for (const u of U) if (act(u)) {
         if (u.st === 'melee' && !U.some(e => e.side !== u.side && act(e) && e.st !== 'rout' && e.type !== 'gen' && gap(u, e) < 240)) u.st = 'idle';
         volley(G, u);
+        if (u.st === 'rout') u.fo = null;
+        if (u.tr) { u.keep = G.t + 2; if (u.st !== 'melee' && !abrite(u)) { u.tr = Math.min(TRAVAIL, u.tr + Math.max(1, fx(u, 'dig')) * (work(u.x, u.y) ? 2 : 1)); u.wind = Math.max(0, u.wind - .8); if (abrite(u) && u.side === G.player && dit(G, u, 't', 30)) log(G, cap(label(u)) + pl(u, ' est retranchée', ' sont retranchées').replace(/ée(s?)$/, (m, s) => /^la /.test(label(u)) ? m : 'é' + s), 'info', u); } }
         const quiet = G.t - u.hit;
         const top = 100 - 45 * (1 - u.men / u.max);
         if (u.st === 'rout') { if (quiet > 8 && u.near > 1300) u.morale += 1.1 * u.q * fx(u, 'rl'); if (u.morale > 42) { u.st = 'idle'; u.order = null; if (u.side === G.player && u.sk == null && dit(G, u, 'l', 45)) log(G, cap(label(u)) + pl(u, ' se rallie', ' se rallient'), 'info', u); } }
@@ -376,7 +398,7 @@
   function moveUnit(G, u, dt) {
     u.moving = false;
     if (u.st === 'melee' ) { if (u.order && u.order.k === 'move' && u.order.back) u.st = 'idle'; else return; }
-    let tx, ty, sp = SPEED[u.type] * fx(u, 'sp'); if (u.type === 'inf') sp *= (u.run ? 1.75 : 1) * (u.sk != null ? 1.35 : 1) * (.7 + .3 * u.wind / 100);
+    let tx, ty, sp = SPEED[u.type] * fx(u, 'sp') * (u.st === 'rout' ? 1 : forme(u).s * (u.ft ? .5 : 1)); if (u.type === 'inf') sp *= (u.run ? 1.75 : 1) * (u.sk != null ? 1.35 : 1) * (.7 + .3 * u.wind / 100);
     if (u.st === 'rout') {
       const e = nearest(G, u, () => true), [hx, hy] = SC.home[u.side];
       if (u.near > 2600) return;
@@ -575,7 +597,7 @@
   }
 
   const API = {
-    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, detach, canSk, soeurs, rejoin, seul, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
+    W, H, CELL, GW, GH, RANGE, range, T, HG, terr, height, rawHeight, inPoly, lineD, los, load, newGame, step, issue, lineup, gap, decide, open, losses, act, locked, delayOf, label, cap, dist, foe, pl, width, FORMES, forme, peutForme, creuse, abrite, TRAVAIL, detach, canSk, soeurs, rejoin, seul, led, AURA, ARC, work, feats, feat, team, noCharge, prey, REACH,
     get SC() { return SC; }, get START() { return START; }, get END() { return END; }, get VILLAGES() { return VILLAGES; }, get WOODS() { return WOODS; }, get ROADS() { return ROADS; }, get RAVINES() { return RAVINES; }, get RIVERS() { return RIVERS; }, get CORPS() { return CORPS; }
   };
   if (typeof module !== 'undefined') module.exports = API; else root.MLT = API;

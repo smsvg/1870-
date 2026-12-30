@@ -641,5 +641,307 @@ window.IMAGES = {
 "Batterie bavaroise : Angelo Jank, 1909",
 "ph",
 "t-batt-P"
+],
+"t-feux-F": [
+"Tirailleurs de la Seine au combat de Rueil-Malmaison",
+"Tirailleurs de la Seine : Étienne-Prosper Berne-Bellecour, 1875",
+"ph"
+],
+"t-local-F": [
+"Soldats français à l’assaut d’un ouvrage",
+"Prise d’un fort : Paul Grolleron",
+"ph"
+],
+"t-obus-F": [
+"La bataille de Champigny",
+"Bataille de Champigny : Paris Musées",
+"ph"
+],
+"t-obus-P": [
+"Le bombardement de Strasbourg",
+"Bombardement de Strasbourg : gravure d’époque",
+"ph"
+],
+"t-obs": [
+"Guetteur français dans un arbre",
+"Guetteur dans un arbre : Wellcome Collection, CC BY 4.0",
+"ph"
+],
+"t-cartes-P": [
+"Moltke et son état-major à Sedan",
+"Capitulation de Sedan : Anton von Werner",
+"ph"
+],
+"t-patr-F": [
+"En reconnaissance",
+"En reconnaissance : Édouard Detaille, 1876",
+"ph"
+],
+"t-manege-P": [
+"Hussard prussien",
+"Cavalier prussien : d’après Emil Hünten",
+"ph"
+],
+"p-reserve-P": [
+"Troupes prussiennes sur la route en hiver",
+"Troupes prussiennes : Christian Sell",
+"ph"
+],
+"p-chefgen-F": [
+"Charles de Freycinet",
+"Freycinet : Nadar",
+"ph"
+],
+"p-chefgen-P": [
+"Helmuth von Moltke vers 1865",
+"Moltke : photographie d’époque",
+"ph"
+],
+"p-hiver-P": [
+"Colis préparés pour les blessés allemands",
+"Colis pour l’armée : Wellcome Collection, CC BY 4.0",
+"ph"
+],
+"p-voies": [
+"Convoi de blessés sur une voie ferrée",
+"Train de blessés : Wellcome Collection, CC BY 4.0",
+"ph"
+],
+"p-savants-F": [
+"Enveloppe pour dépêches portées par pigeon",
+"Poste par pigeon : Wikimedia Commons",
+"ph"
+],
+"p-honneur-F": [
+"Combat autour du drapeau",
+"Au drapeau : musée d’Histoire de Belfort, photo Thomas Bresson, CC BY 3.0",
+"ph"
+],
+"c-pioches": [
+"Le fort de Vanves pendant la guerre",
+"Fort de Vanves : Laperrière, musée Carnavalet",
+"ph"
+],
+"c-repos": [
+"Soldats au repos pour la nuit",
+"Nuit au cantonnement : Wellcome Collection, CC BY 4.0",
+"ph"
+],
+"r-marins": [
+"Fusilier marin en faction, 1871",
+"Fusilier marin en faction : Wikimedia Commons",
+"ph"
+],
+"p-savants-P": [
+"Werner von Siemens",
+"Werner von Siemens : photographie d’époque",
+"ph"
+],
+"c-sabres": [
+"La bataille de Gravelotte",
+"Bataille de Gravelotte : d’après Jules-Descartes Férat",
+"ph"
+],
+"t-divcav": [
+"La bataille de Rezonville",
+"Bataille de Rezonville : Wikimedia Commons",
+"ph"
+],
+"t-remonte": [
+"Hussard français menant un cheval",
+"Hussard et son cheval : Édouard Detaille, National Gallery of Art",
+"ph"
+],
+"t-feux-P": [
+"Ligne prussienne couchée dans la neige",
+"Ligne prussienne : bataille de la Lisaine, gravure",
+"ph",
+"t-corps-P"
+],
+"t-local-P": [
+"Officier prussien entraînant ses hommes",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph",
+"p-patrie-P"
+],
+"t-cartes-F": [
+"Officiers du corps royal d’état-major",
+"Officiers d’état-major : Édouard Detaille",
+"ph",
+"t-ecole-F"
+],
+"t-depot-F": [
+"Réservistes sous la pluie",
+"Les Réservistes : Pierre-Georges Jeanniot",
+"ph",
+"p-levee-F"
+],
+"t-depot-P": [
+"Troupes prussiennes sur la route en hiver",
+"Troupes prussiennes : Christian Sell",
+"ph",
+"p-reserve-P"
+],
+"t-patr-P": [
+"Uhlan en patrouille dans la neige",
+"Uhlans : Christian Sell",
+"ph",
+"k-ecl"
+],
+"t-manege-F": [
+"Sabres de cuirassiers français",
+"Sabres et cuirasses : Tilemahos Efthimiadis, CC BY-SA 2.0",
+"ph",
+"a-sab-F"
+],
+"t-apied-F": [
+"Carabine Spencer de cavalerie",
+"Spencer : Hmaag, CC BY-SA 4.0",
+"",
+"a-csp"
+],
+"t-apied-P": [
+"Mousqueton à aiguille Dreyse",
+"Mousqueton Dreyse : Jadechat, CC BY-SA 4.0",
+"",
+"a-cm57"
+],
+"t-volant-F": [
+"Artillerie à cheval de la Garde impériale",
+"Artillerie à cheval : Édouard Detaille",
+"ph",
+"a-c8"
+],
+"t-volant-P": [
+"Chevaux d’une batterie bavaroise",
+"Batterie bavaroise : Angelo Jank, 1909",
+"ph",
+"k-attel"
+],
+"t-rideau-F": [
+"Image populaire des chasseurs d’Afrique",
+"Chasseurs d’Afrique : imagerie Pellerin, Épinal",
+"ph",
+"r-afrique"
+],
+"t-rideau-P": [
+"Uhlans contre fantassins français",
+"Uhlans au combat : Emil Hünten",
+"ph",
+"c-reco-P"
+],
+"p-souscr-F": [
+"Canon de 7 sur son affût d’essai",
+"Canon de 7 : V. Roger, Matériel de l’artillerie",
+"ph",
+"p-etude-F"
+],
+"p-souscr-P": [
+"Le laminoir",
+"Le laminoir : Adolph Menzel, 1872-1875",
+"ph",
+"p-usines-P"
+],
+"p-hiver-F": [
+"Soldats en capote dans la tempête de neige",
+"Hiver 1870-1871 : Christian Sell",
+"ph",
+"k-capo"
+],
+"p-reserve-F": [
+"Mobiles à l’abri d’un épaulement",
+"Dans la tranchée : Alphonse de Neuville",
+"ph",
+"k-gab"
+],
+"p-honneur-P": [
+"Croix de fer de 1870",
+"Croix de fer : LoveIron, CC BY-SA 3.0",
+"",
+"p-merite-P"
+],
+"p-regime-F": [
+"Gambetta proclame la République",
+"Gambetta : Howard Pyle",
+"ph",
+"p-patrie-F"
+],
+"p-regime-P": [
+"Le roi Guillaume et ses conseillers à Versailles",
+"Quartier général à Versailles : Anton von Werner",
+"ph",
+"p-credits-P"
+],
+"c-reperes-F": [
+"Tirailleurs français derrière un talus",
+"Tirailleurs : Alphonse de Neuville, armée de la Loire",
+"ph",
+"t-ordre-F"
+],
+"c-reperes-P": [
+"Chasseurs prussiens au feu",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph",
+"t-tir-P"
+],
+"c-chant-F": [
+"Derniers défenseurs de la maison de Bazeilles",
+"Les Dernières Cartouches : Alphonse de Neuville, 1873",
+"ph",
+"t-corps-F"
+],
+"c-chant-P": [
+"Départ du roi Guillaume pour l’armée",
+"Départ du roi Guillaume : Adolph Menzel",
+"ph",
+"c-visite-P"
+],
+"c-sentiers-F": [
+"Convoi militaire en route",
+"Convoi militaire : Gustave Oudry",
+"ph",
+"c-munit"
+],
+"c-sentiers-P": [
+"Fantassins prussiens",
+"Infanterie prussienne : Christian Sell",
+"ph",
+"c-vivres-P"
+],
+"c-hauteur-F": [
+"Départ de Gambetta en ballon",
+"Départ de Gambetta : Jacques Guiaud et Jules Didier",
+"ph",
+"p-ballons-F"
+],
+"c-hauteur-P": [
+"Guetteur français dans un arbre",
+"Guetteur dans un arbre : Wellcome Collection, CC BY 4.0",
+"ph",
+"t-obs"
+],
+"r-zpont": [
+"Soldats français",
+"Bapaume : Paul-Émile Boutigny",
+"ph",
+"t-tir-F"
+],
+"r-fgarde": [
+"Chasseurs prussiens en ordre dispersé",
+"Chasseurs prussiens : Ernst Zimmer",
+"ph",
+"t-ordre-P"
+],
+"r-badois": [
+"Fantassins prussiens en capote dans la neige",
+"Fantassins prussiens : bataille de la Lisaine, gravure",
+"ph",
+"r-landw"
+],
+"r-uhlg": [
+"Uhlan en patrouille dans la neige",
+"Uhlans : Christian Sell",
+"ph",
+"k-ecl"
 ]
 };

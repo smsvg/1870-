@@ -100,7 +100,8 @@
     g.fillStyle = 'rgba(20,12,4,.4)'; g.beginPath(); g.arc(x + 1, y + 3, r + 1, 0, 7); g.fill(); g.fillStyle = tourne ? '#ffe08a' : '#e2b448'; g.strokeStyle = '#2b1c0b'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
     g.save(); g.translate(x, y); g.rotate(Math.atan2(y - q.p[1], x - q.p[0])); g.fillStyle = '#2b1c0b'; g.beginPath(); g.moveTo(9, 0); g.lineTo(0, -8); g.lineTo(0, -3); g.lineTo(-8, -3); g.lineTo(-8, 3); g.lineTo(0, 3); g.lineTo(0, 8); g.closePath(); g.fill(); g.restore();
   }
-  function pick(ids, add) { if (!add) sel.clear(); const ote = add && ids.every(i => sel.has(i)); for (const i of ids) ote ? sel.delete(i) : sel.add(i); mode = ''; panelKey = ''; if (sel.size && tip === 1) nextTip(); }
+  function pick(ids, add) { if (!add) sel.clear(); const ote = add && ids.every(i => sel.has(i)); for (const i of ids) ote ? sel.delete(i) : sel.add(i); mode = ''; formes = false; panelKey = ''; if (sel.size && tip === 1) nextTip(); }
+  let formes = false; // choix de la formation ouvert dans le panneau
   let pile = null; // dernier appui et troupes déjà proposées à cet endroit
   function tap(px, py, shift) {
     const redit = pile && performance.now() - pile.t < 5000 && Math.hypot(px - pile.x, py - pile.y) < 18 && sel.has(pile.id), ordre = !mode && !shift && !redit && chosen().length > 0;
@@ -174,6 +175,8 @@
   // ---------- Panneau du bas ----------
   const est = u => { const n = u.near < 900 ? .1 : .7, k = ((u.id * 37) % 17) / 17 - .5; const p = u.bt ? 100 : 500; return Math.max(p, Math.round(u.men * (1 + k * n) / p) * p); };
   function doing(u) {
+    if (u.ft && u.st !== 'rout' && u.st !== 'melee') return 'Passe en ' + { ligne: 'ligne', col: 'colonne', disp: 'ordre dispersé', carre: 'carré' }[u.fn];
+    if (u.tr && !M.abrite(u) && u.st !== 'melee' && u.st !== 'rout') return 'Se retranche, ' + Math.round(100 * u.tr / M.TRAVAIL) + ' %';
     if (u.type === 'gen') return u.moving ? 'En route' : 'Près de lui, ordres immédiats et moral soutenu';
     if (M.locked(G, u)) return 'Retenu par ' + sc.chef + ' jusqu\u2019à ' + hm(G.lock[u.corps]);
     if (u.el && u.st !== 'rout') return { elan: 'Élan irrésistible', tenir: 'Tient jusqu\u2019au bout', feu: 'Feu à volonté', charge: 'Charge héroïque' }[u.el.k] + ', encore ' + Math.ceil(u.el.to - G.t) + ' min';
@@ -181,7 +184,7 @@
     if (u.pend && u.pend.at - u.pend.from > 2) return 'Estafette en route, encore ' + Math.ceil(u.pend.at - G.t) + ' min';
     if (u.order && u.order.k === 'charge') return u.type === 'cav' ? 'Charge, sabre au clair !' : 'Charge à la baïonnette !';
     if (u.tgt >= 0) return (u.moving ? 'Avance en tirant sur ' : 'Tire sur ') + U(u.tgt).name;
-    if (u.moving) return u.order && u.order.back ? 'Se replie' : 'En marche'; if (u.still > 20 && u.type === 'inf') return 'En position, retranchée'; if (u.want != null && Math.abs(Math.sin(u.want - u.dir)) > .1) return 'Change de front'; return u.wind < 40 ? 'À bout de souffle' : M.seul(G, u) ? 'Sans ordre de toi, suit son plan' : 'Attend tes ordres';
+    if (u.moving) return u.order && u.order.back ? 'Se replie' : 'En marche'; if (u.still > 20 && u.type === 'inf') return M.abrite(u) ? 'En position dans sa tranchée' : 'En position, couchée'; if (u.want != null && Math.abs(Math.sin(u.want - u.dir)) > .1) return 'Change de front'; return u.wind < 40 ? 'À bout de souffle' : M.seul(G, u) ? 'Sans ordre de toi, suit son plan' : 'Attend tes ordres';
   }
   function panel() {
     const us = [...sel].map(U).filter(u => M.act(u) && (u.vis || mine(u))); if (us.length !== sel.size) sel = new Set(us.map(u => u.id));
@@ -197,18 +200,20 @@
       const allC = us.every(q => q.corps === u.corps);
       const noms = { inf: 'bataillons', cav: 'régiments', art: 'groupes', mit: 'groupes' }, title = one || bri ? (u.type === 'gen' ? 'Général ' : u.sk != null ? 'Tirailleurs, ' : (u.type === 'inf' || u.type === 'cav') && /^[A-ZÉ]/.test(u.name) && M.label(u).startsWith('la brigade') ? 'Brigade ' : '') + u.name + (one && u.bt ? ', ' + u.bt : '') : allC ? C.name + ', ' + us.length + ' unités' : us.length + ' unités';
       const val = q => q.type === 'art' || q.type === 'mit' ? Math.round(q.men / 25) + ' pièces' : nf(q.men) + ' h.';
-      const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), abr = M.work(u.x, u.y) === 2 ? 'mur crénelé' : M.work(u.x, u.y) ? 'tranchée' : cov === 2 ? 'village' : cov === 1 ? 'bois' : u.still > 20 && u.type === 'inf' ? 'retranché' : 'à découvert', flk = u.flk > G.t - 6;
+      const wd = us.reduce((a, q) => a + q.wind, 0) / us.length, cov = M.terr(u.x, u.y), abr = M.abrite(u) ? 'retranché' : M.work(u.x, u.y) === 2 ? 'mur crénelé' : M.work(u.x, u.y) ? 'tranchée' : cov === 2 ? 'village' : cov === 1 ? 'bois' : u.still > 20 && u.type === 'inf' ? 'à plat ventre' : 'à découvert', flk = u.flk > G.t - 6;
       const genre = NOM[u.type] + (bri ? ', ' + us.length + ' ' + (u.type === 'inf' && !/taillon/.test(u.bt) ? 'régiments' : noms[u.type]) : '') + (C.name === NOM[u.type] ? '' : ', ' + C.name);
       const sub = one || bri ? (own ? (flk ? 'Pris de flanc ! ' : '') + doing(u) + (u.type === 'gen' ? '' : ' · ' + abr) + (u.xp >= 1 ? ' · ' + '★'.repeat(u.xp | 0) : '') + (u.wp ? ' · ' + u.wp : '') + (u.ch ? ' · ' + u.ch : '') + ' · ' + genre : genre + ' (' + C.chief + ')') : mode === 'multi' ? 'Touche d\u2019autres unités pour les ajouter' : 'Touche la carte pour les déplacer en ligne';
-      k = us.map(q => q.id).join() + mode + (own && G.init && us.some(q => !M.seul(G, q))) + (one || bri ? u.run + '' + (own && us.some(M.canSk)) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(us.reduce((a, q) => a + est(q), 0)) + ' h.');
+      const fos = us.filter(q => q.type !== 'gen' && q.sk == null), fo1 = fos.length && fos.every(q => (q.fn || q.fo || 'ligne') === (fos[0].fn || fos[0].fo || 'ligne')) ? fos[0].fn || fos[0].fo || 'ligne' : '', dg = us.filter(M.creuse), dg1 = dg.length && dg.every(q => q.tr);
+      const EF = { ligne: 'feu', col: 'vitesse', disp: 'moins de pertes', carre: 'anti-cavalerie' };
+      k = us.map(q => q.id).join() + mode + formes + fo1 + dg1 + (own && G.init && us.some(q => !M.seul(G, q))) + (one || bri ? u.run + '' + (own && us.some(M.canSk)) : ''); const st = own ? (one ? val(u) : nf(men) + ' h.') : (u.type === 'art' || u.type === 'mit' ? 'Batteries' : '≈ ' + nf(us.reduce((a, q) => a + est(q), 0)) + ' h.');
       const qs = own ? us.filter(q => q.type === 'inf' || q.type === 'cav') : [], can = qs.filter(q => !M.noCharge(G, q)), pr = can.map(q => [q, M.prey(G, q)]).filter(q => q[1]).map(([q, e]) => [e, Math.round(M.gap(q, e) / 50) * 50]).sort((a, b) => a[1] - b[1])[0];
       const cs = !can.length ? (qs.some(q => q.st === 'melee') ? 'au contact' : qs.some(q => q.wind < 40) ? 'essoufflés' : 'impossible') : mode === 'charge' ? (pr ? 'foncer !' : 'choisis') : pr ? 'à ' + Math.max(50, pr[1]) + ' m' : 'trop loin'; k += can.length + (mode === 'charge' && !!pr);
       const T = mode === 'charge' ? (pr ? 'Touche une cible, ou encore « Charge ! » pour foncer sur ' + M.label(pr[0]) + '.' : 'Aucun ennemi à portée. Touche une cible plus lointaine : ils marcheront, puis chargeront.') : mode === 'face' ? 'Fais glisser le doigt autour de la troupe, ou touche la direction à regarder' : sub;
       if (k === panelKey) { const c = $('cs'); if (c) c.textContent = cs; $('ps').textContent = T; $('pm').textContent = st; $('b1').style.width = 100 * men / mx + '%'; $('b2').style.width = mo + '%'; $('b3').style.width = wd + '%'; return; }
       h = `<div class="head"><div><h2>${title}</h2><p id="ps">${T}</p></div><button class="x pl" data-do="plie" aria-label="${plie ? 'Montrer les ordres' : 'Réduire le panneau'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${plie ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button><button class="x" data-do="x" aria-label="Désélectionner">×</button></div>
         <div class="bars"><span id="pm">${st}</span><div class="bar"><i id="b1" style="width:${100 * men / mx}%"></i></div><span>Moral</span><div class="bar m"><i id="b2" style="width:${mo}%"></i></div><span>Forme</span><div class="bar c"><i id="b3" style="width:${wd}%"></i></div></div>` +
-        (own ? '<div class="btns ord">' + (qs.length ? `<button data-do="charge" class="chg ${mode === 'charge' ? 'on' : ''}" ${can.length ? '' : 'aria-disabled="true"'}>Charge !<small id="cs">${cs}</small></button>` : '') + (u.type === 'gen' && one ? [['corps', 'Son corps']] : [['halt', 'Halte'], us.some(q => q.type === 'inf') && ['run', (one || bri) && u.run ? 'Au pas' : 'Courir', (one || bri) && u.run], ['back', 'Repli'], ['face', 'Pivoter', mode === 'face'],
-          (one || bri) && u.type === 'inf' && (u.sk != null ? ['join', 'Rentrer'] : us.some(M.canSk) && ['sk', 'Tirailleurs']), ['multi', 'Ajouter', mode === 'multi'], (one || bri) && ['corps', 'Corps'], G.init && us.some(q => !M.seul(G, q)) && ['libre', 'Autonome']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
+        (own && formes && fos.length ? '<div class="btns ord fos">' + Object.keys(M.FORMES).filter(f => fos.some(q => M.peutForme(q, f))).map(f => `<button data-forme="${f}" class="${fo1 === f ? 'on' : ''}">${M.FORMES[f].n}<small>${EF[f]}</small></button>`).join('') + ((one || bri) && us.some(M.canSk) ? '<button data-do="sk">Tirailleurs<small>éclairer</small></button>' : '') + '<button data-do="formes">Retour</button></div>' : own ? '<div class="btns ord">' + (qs.length ? `<button data-do="charge" class="chg ${mode === 'charge' ? 'on' : ''}" ${can.length ? '' : 'aria-disabled="true"'}>Charge !<small id="cs">${cs}</small></button>` : '') + (u.type === 'gen' && one ? [['corps', 'Son corps']] : [['halt', 'Halte'], us.some(q => q.type === 'inf') && ['run', (one || bri) && u.run ? 'Au pas' : 'Courir', (one || bri) && u.run], ['back', 'Repli'], ['face', 'Pivoter', mode === 'face'],
+          u.sk != null && one ? ['join', 'Rentrer'] : fos.length && ['formes', 'Formation'], dg.length && ['dig', dg1 ? 'Combler' : 'Retrancher', dg1], ['multi', 'Ajouter', mode === 'multi'], (one || bri) && ['corps', 'Corps'], G.init && us.some(q => !M.seul(G, q)) && ['libre', 'Autonome']].filter(Boolean)).map(([d, t, o]) => `<button data-do="${d}" class="${o ? 'on' : ''}">${t}</button>`).join('') + '</div>' : '');
     }
     if (k !== panelKey) { panelKey = k; p.innerHTML = h; p.classList.toggle('plie', plie && us.length > 0); p.classList.toggle('dit', !!mode); haut = p.offsetHeight; }
   }
@@ -216,7 +221,10 @@
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.corps) return corps(d.corps);
     if (d.do === 'plie') plie = !plie;
-    if (d.do === 'x') { sel.clear(); mode = ''; } if (d.do === 'halt') give({ k: 'halt' }); if (d.do === 'back') give({ k: 'back' });
+    if (d.do === 'formes') { formes = !formes; mode = ''; }
+    if (d.forme) { if (give({ k: 'form', f: d.forme })) formes = false; }
+    if (d.do === 'dig') { const n = chosen().filter(q => M.creuse(q) && q.st !== 'rout'), v = n.length && n.every(q => q.tr); if (v) { for (const q of n) q.tr = 0; say('Le travail est abandonné.'); } else if (give({ k: 'dig' })) say('Les pioches sortent. Compte une vingtaine de minutes sans bouger.'); else say('Ces troupes ne peuvent pas se retrancher maintenant.'); }
+    if (d.do === 'x') { formes = false; sel.clear(); mode = ''; } if (d.do === 'halt') give({ k: 'halt' }); if (d.do === 'back') give({ k: 'back' });
     if (d.do === 'charge') { chargeKey(); draw1(); return; } if (d.do === 'multi') mode = mode === 'multi' ? '' : 'multi';
     if (d.do === 'libre') { for (const q of chosen()) { q.main = 0; q.order = q.pend = null; } say('Ces troupes suivent de nouveau leur plan.'); blip(); panelKey = ''; }
     if (d.do === 'corps') corps(U([...sel][0]).corps); if (d.do === 'dec') decisions(); if (d.do === 'run') { const l = chosen(), v = !(l[0] && l[0].run); for (const q of l) if (!!q.run !== v) M.issue(G, q, { k: 'run' }); blip(); } if (d.do === 'face') mode = mode === 'face' ? '' : 'face';
@@ -236,6 +244,8 @@
     <li><b>Troupes superposées :</b> touche encore au même endroit pour passer à la suivante. Sans troupe choisie, l\u2019écusson et le nom se touchent aussi. Avec une troupe choisie, ils laissent passer l\u2019ordre vers le terrain.</li>
     <li><b>Brigades et bataillons :</b> un appui prend toute la brigade. Un second appui prend un seul de ses bataillons.</li>
     <li><b>Attaquer :</b> sélectionne, puis touche un ennemi. La troupe s\u2019arrête à bonne portée et tire.</li>
+    <li><b>Formation :</b> la ligne tire le mieux. La colonne marche vite, mais tire peu et souffre sous le feu. L\u2019ordre dispersé perd moins d\u2019hommes, mais craint le corps à corps. Le carré arrête la cavalerie et n\u2019a pas de flanc, mais il avance à peine et craint le canon. Changer prend quatre minutes.</li>
+    <li><b>Se retrancher :</b> après une vingtaine de minutes sans bouger, l\u2019infanterie et l\u2019artillerie ont une tranchée qui réduit nettement leurs pertes. Elles tirent moins pendant le travail, gardent le même front, et perdent la tranchée dès qu\u2019elles bougent.</li>
     <li><b>Charger :</b> « Charge ! » montre les cibles. Touche un ennemi, ou « Charge ! » une seconde fois pour foncer sur la meilleure.</li>
     <li><b>Plusieurs unités :</b> le bouton en pointillés trace un cadre autour d\u2019elles. Un appui long prend tout un corps. « Ajouter » les prend une par une.</li>
     <li><b>Carte :</b> un doigt pour glisser, deux pour zoomer. Le bouton aux quatre flèches montre tout le champ de bataille, puis te ramène. On peut donner des ordres en pause. Si l\u2019image rame, coupe le relief en bas de ce menu.</li></ul>
@@ -364,7 +374,10 @@
 
   // ---------- Soldats : chacun rejoint sa place dans la ligne ----------
   const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v) - .5; };
-  function slots(u) {
+  function slots(u) { // la formation change le nombre de rangs et l'écart entre les hommes
+    const s = slots0(u); if (u.fo === 'col') return [s[0], Math.min(s[0], u.type === 'cav' ? 5 : 8), u.type === 'cav' ? 330 : 190, s[3] * .6]; if (u.fo === 'disp') return u.type === 'inf' ? [s[0], 2, 120, 38] : [s[0], s[1], s[2] * 1.5, s[3] * 2.5]; if (u.fo === 'carre') return [s[0], Math.max(2, Math.round(Math.sqrt(s[0]))), M.width(u), 4]; return s;
+  }
+  function slots0(u) {
     if (u.type === 'gen') return [4, 1, 60, 0]; if (u.type === 'inf') return u.sk != null ? [Math.max(4, Math.round(u.men / 42)), 1, 0, 80] : [Math.max(8, Math.round(u.men / 40)), 4, 36, 7];
     if (u.type === 'cav') return [Math.max(5, Math.round(u.men / 62)), 2, 95, 18]; return [Math.max(2, Math.round(u.men / (u.type === 'mit' ? 110 : 150))), 1, 0, 10];
   }
@@ -467,6 +480,11 @@
     const w = M.width(u) * .94 / 2 + 6; g.lineCap = 'butt'; const e = Math.max(12, Math.min(26, 150 * cam.z)); if (u.st === 'rout') g.globalAlpha = .5;
     for (const [c, l, d] of [[s ? '#ffe27a' : 'rgba(20,16,12,.85)', e + 5, 2.5], [s ? '#fff6cf' : '#fffaf0', e + 2, 1], [CAMPC[u.side], e, 0]]) { g.strokeStyle = c; g.lineWidth = l; front(u.x, u.y, w + d / cam.z, u.dir); g.stroke(); } g.globalAlpha = 1;
   }
+  // levée de terre devant une troupe qui se retranche ; elle s'allonge avec le travail
+  function tranchee(u) {
+    const f = Math.min(1, u.tr / M.TRAVAIL), d = u.fo === 'carre' || u.fo === 'col' ? 125 : 95, c = Math.cos(u.dir), n = Math.sin(u.dir), w = Math.max(45, M.width(u) * .6 * f), x = u.x + c * d, y = u.y + n * d; g.lineCap = 'round'; g.setLineDash([]);
+    for (const [q, l] of [['#2a1c0e', Math.max(6, 82 * cam.z)], ['#8a6238', Math.max(3.5, 56 * cam.z)], ['#c39a62', Math.max(1.5, 20 * cam.z)]]) { g.strokeStyle = q; g.lineWidth = l; const a = pr(x + n * w - c * 45, y - c * w - n * 45), b = pr(x + n * w * .8, y - c * w * .8), e = pr(x - n * w * .8, y + c * w * .8), h = pr(x - n * w - c * 45, y + c * w - n * 45); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(e[0], e[1]); g.lineTo(h[0], h[1]); g.stroke(); }
+  }
   function render(dt) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = cam.z < .07 ? '#201c17' : '#77754a'; g.fillRect(0, 0, vw, vh);
     if (!G || !MAP.base) return; vue();
@@ -492,7 +510,7 @@
     let kz = 1; const push = (y, x, sh, d, p, z, dim) => D.push([y, x, sh[lv], d, p, z * kz, dim]);
     for (const u of us) {
       if (!on(u)) continue; if (cam.z < .085 && u.type !== 'gen') continue; const L = men.get(u.id); if (!L) continue; const s = sel.has(u.id), el = u.el;
-      if (u.type !== 'gen') socle(u, s);
+      if (u.type !== 'gen') socle(u, s); if (u.tr) tranchee(u);
       if (u.type === 'gen' && s || el) { g.lineCap = 'round'; g.strokeStyle = s ? 'rgba(255,240,170,.5)' : 'rgba(242,190,60,.32)'; g.lineWidth = 16; front(u.x, u.y, M.width(u) / 2 + 20, u.dir); g.stroke(); }
       const kd = MAP.kind(u), d0 = Math.round(u.dir / 1.5708) & 3, aiming = aim[u.id] > G.t && !u.moving, dim = M.locked(G, u), inf = u.type === 'inf', guns = u.type === 'art' || u.type === 'mit', rush = u.order && u.order.k === 'charge', cu = Math.cos(u.dir), su = Math.sin(u.dir);
       for (let i = 0; i < L.length; i++) {
@@ -525,7 +543,7 @@
       g.globalAlpha = 1;
     }
     for (const f of [...fx]) if (f.k === 'shell' && f.t >= f.max) impact(f.x2, f.y2, f.air);
-    if (live) fires(dt); sky(dt); if (cam.z < .085) for (const u of us) if (on(u) && u.type !== 'gen') barre(u); // par-dessus la brume et la fumée
+    if (live) fires(dt); sky(dt); if (cam.z < .085) for (const u of us) if (on(u) && u.type !== 'gen') { if (u.tr) tranchee(u); barre(u); } // par-dessus la brume et la fumée
     fx = fx.filter(f => f.t < f.max);
     if (mode === 'charge') { // cibles possibles et cible proposée
       const qs = chargers().filter(u => !M.noCharge(G, u)), bob = calm ? 0 : Math.sin(performance.now() / 180) * 2;
