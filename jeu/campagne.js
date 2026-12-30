@@ -68,10 +68,12 @@
   // Une arme se paie par homme, ou par pièce pour les canons. Ce qu'une brigade rend part en réserve et ressert sans payer. Un thaler vaut environ quatre francs.
   const fr = () => C.player === 'F', M = () => fr() ? 90000 : 22500, somme = v => nf(v) + (fr() ? ' F' : ' th'), PU = { F: { inf: 25, cav: 60, art: 2400, mit: 2400 }, P: { inf: 6, cav: 15, art: 600, mit: 600 } };
   const can = u => u.type === 'art' || u.type === 'mit', nbU = (u, h) => Math.round(can(u) ? h / 25 : h), pres = u => u.full * clamp(rec(C.player, u.name).r, .3, 1);
-  const pu = (u, a, kit) => !a ? 0 : Math.max(kit ? a.c : ARS.prix(C.player, u, a), can(u) && !kit ? 1 : 0) * PU[C.player][u.type], ck = (a, kit) => (kit ? 'k-' : 'a-') + a.id, dispo = (a, kit) => C.stk[ck(a, kit)] || 0;
+  const pu = (u, a, kit) => !a ? 0 : Math.max(kit ? a.c : ARS.prix(C.player, u, a), can(u) && !kit ? 1 : 0) * PU[C.player][u.type], PX = ['a-', 'k-', 'm-'], EM = p => Math.max(0, PX.indexOf(p.slice(0, 2))), ck = (a, kit) => PX[+kit || 0] + a.id, dispo = (a, kit) => C.stk[ck(a, kit)] || 0;
   const frais = (u, a, kit, n, st) => Math.max(0, (n == null ? nbU(u, pres(u)) : n) - (st == null ? dispo(a, kit) : st)) * pu(u, a, kit); // prix à payer, réserve déduite
   const prendre = (u, a, kit, n) => { if (!a || !pu(u, a, kit)) return; C.arg -= frais(u, a, kit, n); C.stk[ck(a, kit)] = Math.max(0, dispo(a, kit) - n); }, rendre = (u, a, kit, n) => { if (a && n > 0 && pu(u, a, kit)) C.stk[ck(a, kit)] = dispo(a, kit) + n; };
-  const porte = u => { const r = rec(C.player, u.name); return [[ARS.arme(C.player, u, r.w), 0], [r.k && ARS.kit(r.k), 1]].filter(q => q[0]); }; // arme et matériel en service
+  // trois emplacements par brigade : 0 l'arme, 1 le matériel, 2 le corps à corps
+  const SL = ['w', 'k', 'm'], mis = (u, e, r) => { r = r || rec(C.player, u.name); return e === 1 ? r.k && ARS.kit(r.k) : e === 2 ? r.m && ARS.melee(r.m) : ARS.arme(C.player, u, r.w); }, offre = (u, e) => e === 1 ? ARS.kits(u) : e === 2 ? ARS.melees(C.player, u) : ARS.armes(C.player, u);
+  const porte = u => { return [0, 1, 2].map(e => [mis(u, e), e]).filter(q => q[0]); }; // arme et matériel en service
   const cout = (u, d) => { const n = nbU(u, pres(u) + d) - nbU(u, pres(u)); return porte(u).reduce((t, [a, k]) => t + frais(u, a, k, n), 0); }; // armes de d hommes en plus
   function maxi(u, d) { d = Math.floor(Math.min(d, C.rec)); if (d < 1) return 0; if (cout(u, d) > C.arg) { let a = 0, b = d; while (b - a > 1) { const m = (a + b) >> 1; if (cout(u, m) <= C.arg) a = m; else b = m; } d = a; } return d; }
   const LIM = { inf: [1000, 5000, 100], cav: [250, 1500, 50], art: [10, 100, 1], mit: [10, 100, 1] }, limites = u => { const [a, b, p] = LIM[u.type], h = Math.min(nbU(u, u.base), nbU(u, u.full)), H = nbU(u, u.base); return [Math.min(a, Math.floor(h / p) * p), Math.max(b, Math.ceil(H / p) * p), p]; };
@@ -100,7 +102,7 @@
   // Une brigade qui ne combattra plus laisse ses armes en réserve, les recrues en plus rentrent au camp, et ses meilleurs chefs restent disponibles.
   function depot() {
     const me = C.player, L = new Set(); for (const c of CH.slice(C.ch)) for (const b of [...c.m, c.g]) if (b) for (const o of [...SC(b).oob, ...effects(b).add]) if (o[0] === me) L.add(o[3]);
-    let m = 0, f = 0, n = 0, q0 = 0; for (const k in C.units) { const [s, name] = [k[0], k.slice(2)], r = C.units[k]; if (s !== me || L.has(name) || !(r.w || r.k || r.o || r.n)) continue; const U = { ...uni(name), base: MX[k] || 0 }; U.full = r.n || U.base; const h = pres(U), nu = nbU(U, h); if (r.w || r.k || r.n) for (const [a, kt] of porte(U)) if (kt || ARS.prix(me, U, a)) { rendre(U, a, kt, nu); m += nu; } if (r.n && h > U.base) { const p = Math.round(h - U.base); C.rec += p; q0 += p; } if (r.o && ARS.niveau(r.o) > 2) f++; n++; const q = { ...r }; delete q.w; delete q.k; delete q.o; delete q.n; C.units[k] = q; }
+    let m = 0, f = 0, n = 0, q0 = 0; for (const k in C.units) { const [s, name] = [k[0], k.slice(2)], r = C.units[k]; if (s !== me || L.has(name) || !(r.w || r.k || r.m || r.o || r.n)) continue; const U = { ...uni(name), base: MX[k] || 0 }; U.full = r.n || U.base; const h = pres(U), nu = nbU(U, h); if (r.w || r.k || r.m || r.n) for (const [a, kt] of porte(U)) if (kt || ARS.prix(me, U, a)) { rendre(U, a, kt, nu); m += nu; } if (r.n && h > U.base) { const p = Math.round(h - U.base); C.rec += p; q0 += p; } if (r.o && ARS.niveau(r.o) > 2) f++; n++; const q = { ...r }; delete q.w; delete q.k; delete q.m; delete q.o; delete q.n; C.units[k] = q; }
     C.off += f; C.dep = m || f || q0 ? { m, f, r: q0 } : null;
   }
   function settle(b, w, F, P, G, skipped) { // skipped : mission laissée à l'histoire
@@ -143,7 +145,7 @@
     while (n.ch < CH.length - 1 && CH[n.ch].g && n.res[CH[n.ch].g]) n.ch++; return caisse(PLUS8(coup(ars(n))));
   }
   // l'ancien matériel devient de l'argent, au prix d'une brigade équipée ; les armes en service restent en place
-  const caisse = c => { if (c && c.arg == null) { c.arg = Math.max(0, c.mat || 0) * (c.player === 'F' ? 90000 : 22500); delete c.mat; } if (c && !c.stk) c.stk = {}; return c; };
+  const caisse = c => { if (c && c.arg == null) { c.arg = Math.max(0, c.mat || 0) * (c.player === 'F' ? 90000 : 22500); delete c.mat; } if (c && !c.stk) c.stk = {}; if (c && !c.mel) { c.mel = 1; const T = { baio: c.player === 'F' ? 'baio' : 'pbaio', revo: c.player === 'F' ? 'revo' : 'previ' }; for (const k in c.units) if (k[0] === c.player && T[c.units[k].k]) { c.units[k].m = T[c.units[k].k]; delete c.units[k].k; } for (const k in T) if (c.stk['k-' + k]) { c.stk['m-' + T[k]] = c.stk['k-' + k]; delete c.stk['k-' + k]; } } return c; };
   function ars(c) { // campagne commencée avant l'arsenal : le matériel déjà dépensé est rendu, les officiers nommés deviennent expérimentés
     if (c.tech) return c; c.tech = []; c.app = []; c.renf = []; c.pol = 2 + 2 * c.ch; c.sci = 2 + 2 * c.ch;
     for (const k in c.units) if (k[0] === c.player) { const r = c.units[k]; c.mat += [0, 1, 3][r.arm || 0]; r.arm = 0; if (r.off) { r.o = { x: 60, s: [], k: 0 }; r.off = 0; } } return c;
@@ -305,7 +307,7 @@
   function liste() {
     const me = C.player, R = roster(), cs = [...new Map(R.map(u => [u.corps, u])).values()]; if (!cs.some(q => q.corps === vue.c)) vue.c = cs[0].corps;
     const U = R.filter(u => u.corps === vue.c), fo = u => clamp(rec(me, u.name).r, .3, 1), som = t => U.filter(u => t.includes(u.type)).reduce((a, u) => a + u.full * fo(u), 0), q = cs.find(z => z.corps === vue.c), bas = U.filter(u => fo(u) < .85), ncc = U.reduce((a, u) => a + cost(u), 0);
-    const carte = u => { const r = rec(me, u.name), k = fo(u), o = chef(me, u.name), [n, m] = pieces(u, k), A = ARS.arme(me, u, r.w); return `<button class="bc ${k < .6 ? 'bas' : ''}" data-u="${u.name}">${ecu(u.type, r.xp)}<span class="bn"><small>${u.name}</small><b>${n}</b><em>${m}</em></span>${galon(ARS.niveau(o))}<span class="bar"><i style="width:${k * 100}%"></i></span><span class="bw">${imCote('a-' + A.id)}<small>${A.n}${r.k ? ' + ' + ARS.kit(r.k).n : ''}</small></span>${ARS.attente(o) > 0 ? '<span class="don">Don à choisir</span>' : ''}</button>`; };
+    const carte = u => { const r = rec(me, u.name), k = fo(u), o = chef(me, u.name), [n, m] = pieces(u, k), A = ARS.arme(me, u, r.w); return `<button class="bc ${k < .6 ? 'bas' : ''}" data-u="${u.name}">${ecu(u.type, r.xp)}<span class="bn"><small>${u.name}</small><b>${n}</b><em>${m}</em></span>${galon(ARS.niveau(o))}<span class="bar"><i style="width:${k * 100}%"></i></span><span class="bw">${imCote('a-' + A.id)}<small>${A.n}${[1, 2].map(e => mis(u, e, r)).filter(Boolean).map(a => ' + ' + a.n).join('')}</small></span>${ARS.attente(o) > 0 ? '<span class="don">Don à choisir</span>' : ''}</button>`; };
     const div = [['inf', 'Infanterie'], ['cav', 'Cavalerie'], ['art mit', 'Artillerie']].map(([t, n]) => { const L = U.filter(u => t.split(' ').includes(u.type)); return L.length ? `<h3><span>${n}</span><small>${t === 'art mit' ? Math.round(som('art mit'.split(' ')) / 25) + ' pièces' : nf(som([t])) + ' hommes'}</small></h3><div class="bg">${L.map(carte).join('')}</div>` : ''; }).join('');
     return `<div class="org"><div class="cl">${cs.map((z, i) => `<button data-tab="${i}" class="${z.corps === vue.c ? 'on' : ''}">${generalCorps(z)}<span><b>${z.corps}</b><small>${z.chief || 'Appuis politiques'}</small></span></button>`).join('')}</div>
       <aside class="fc"><div class="ft">${generalCorps(q)}<div><h2>${q.corps}</h2><small>${q.chief ? 'Commandé par ' + q.chief : 'Obtenus par tes points politiques'}</small></div></div>
@@ -331,22 +333,23 @@
   document.addEventListener('input', e => { if (e.target.id !== 'effr') return; vue.n = +e.target.value; const u = roster().find(q => q.name === vue.u); if (u) { $('effv').textContent = nf(vise(u)); $('effb').innerHTML = choix(u); } });
   function brigade() {
     const me = C.player, u = roster().find(q => q.name === vue.u); if (!u) { vue.u = null; return liste(); } const r = rec(me, u.name), o = chef(me, u.name), l = ARS.niveau(o), w = ARS.attente(o), A = ARS.arme(me, u, r.w), b = ARS.SEUILS[l], av = avenir(u.name), tot = puces(ARS.effets(me, u, r, C)), same = roster().filter(q => q.corps === u.corps && q.type === u.type && q.name !== u.name).length;
-    const K = r.k && ARS.kit(r.k), seul = (kit, L, cur, prixA) => { // vignettes et fiche d'une seule brigade
-      const p = kit ? 'k-' : 'a-', v = vue.f[p] && L.find(a => p + a.id === vue.f[p]) || cur || L[0], c = prixA(v), why = v === cur ? '' : verrou(v);
+    const seul = kit => { // vignettes et fiche d'une seule brigade
+      const L = offre(u, kit), cur = mis(u, kit), prixA = a => a === cur ? 0 : frais(u, a, kit), p = PX[kit], v = vue.f[p] && L.find(a => p + a.id === vue.f[p]) || cur || L[0], c = prixA(v), why = v === cur ? '' : verrou(v);
       return `<div class="tuiles">${L.map(a => tuile(p + a.id, a, a === cur ? 'en service' : verrou(a) ? '' : prixTxt(prixA(a), a, kit), a === v, a === cur, verrou(a), prixA(a) > C.arg)).join('')}</div>
-        <div class="fic">${fiche(p, v, u, kit ? null : A, kit)}<div class="btns">${v === cur ? kit ? `<button data-ote="${u.name}">Retirer<small>part en réserve</small></button>` : '<button disabled>En service</button>' : why ? deblo(v) : `<button class="go" data-${kit ? 'kit' : 'arme'}="${v.id}" ${c > C.arg ? 'disabled' : ''}>${c ? 'Acheter pour' : 'Équiper'} ${u.name}<small>${c > C.arg ? 'il manque ' + somme(c - C.arg) : prixTxt(c, v, kit)}</small></button>`}</div></div>`; };
+        <div class="fic">${fiche(p, v, u, kit ? null : A, kit)}<div class="btns">${v === cur ? kit ? `<button data-ote="${u.name}" data-em="${kit}">Retirer<small>part en réserve</small></button>` : '<button disabled>En service</button>' : why ? deblo(v) : `<button class="go" data-met="${p + v.id}" ${c > C.arg ? 'disabled' : ''}>${c ? 'Acheter pour' : 'Équiper'} ${u.name}<small>${c > C.arg ? 'il manque ' + somme(c - C.arg) : prixTxt(c, v, kit)}</small></button>`}</div></div>`; };
     return `<div class="fbr"><button class="ret" data-u="">‹ ${u.corps}</button><div class="ht">${ecu(u.type, r.xp)}<h2>${u.name}</h2></div><p>${ico[u.type]}, ${u.corps}. ${av > 1 ? `Encore ${av} combats possibles.` : 'Son dernier combat possible.'}</p>
       ${vue.msg ? `<p class="up">${vue.msg}</p>` : ''}${reglage(u, same)}
       <div class="of">${ARS.portrait(me, o, u.name)}<div><b>${titre(o)}</b><small>${ARS.RANGS[l - 1]}, niveau ${l}${b ? `. ${o.x} / ${b} d’expérience` : '. Niveau maximal'}</small>${barreX(o)}${o.s.length ? `<div class="dn3">${o.s.map(id => `<span><b>${ARS.don(id).n}</b>${puces(ARS.don(id).fx)}</span>`).join('')}</div>` : ''}</div></div>
       ${w > 0 ? `<h3>Choisis un don pour ${titre(o)}</h3><div class="its">${ARS.choix(o, u.type, u.name).map(d => `<button class="it neuf" data-don="${d.id}"><b>${d.n}</b>${puces(d.fx)}</button>`).join('')}</div>` : ''}
       ${b ? `<div class="btns c1"><button data-etm="1" ${C.off < 1 ? 'disabled' : ''}>Renforcer son état-major<small>1 officier : +80 d’expérience</small></button></div>` : ''}
-      <h3>Arme</h3>${seul(0, ARS.armes(me, u), A, a => a === A ? 0 : frais(u, a, 0))}
-      <h3>Matériel, un seul à la fois</h3>${seul(1, ARS.kits(u), K, a => a === K ? 0 : frais(u, a, 1))}
+      <h3>Arme</h3>${seul(0)}
+      <h3>Corps à corps</h3>${seul(2)}
+      <h3>Matériel, un seul à la fois</h3>${seul(1)}
       ${tot ? `<h3>Au combat, en tout</h3><p>${tot}</p>` : ''}${same ? `<div class="btns c1"><button data-same="1">Équiper de même tout le corps<small>${same} ${same > 1 ? 'autres unités' : 'autre unité'}, ${ico[u.type].toLowerCase()}</small></button></div>` : ''}</div>`;
   }
   // ---------- Armurerie : on choisit une arme, puis on la donne à toute l'armée ou brigade par brigade ----------
   const stock = kit => { // armes ou matériels possibles pour le type choisi, avec les brigades concernées
-    const me = C.player, M = new Map(); for (const u of roster()) if (u.type === vue.a) for (const a of kit ? ARS.kits(u) : ARS.armes(me, u)) { const q = M.get(a.id) || { a, kit, L: [] }; M.set(a.id, q); const r = rec(me, u.name), K = r.k && ARS.kit(r.k), A = ARS.arme(me, u, r.w); q.L.push({ u, on: kit ? r.k === a.id : A === a, c: (kit ? r.k === a.id : A === a) ? 0 : frais(u, a, kit), n: nbU(u, pres(u)), pris: kit && K && K.id !== a.id }); }
+    const me = C.player, M = new Map(); for (const u of roster()) if (u.type === vue.a) for (const a of offre(u, kit)) { const q = M.get(a.id) || { a, kit, L: [] }; M.set(a.id, q); const K = mis(u, kit); q.L.push({ u, on: K === a, c: K === a ? 0 : frais(u, a, kit), n: nbU(u, pres(u)), pris: kit && K && K.id !== a.id }); }
     return [...M.values()];
   };
   // brigades à équiper, dans la limite de l'argent : d'abord les moins chères, puis celles qui ont le plus de combats devant elles
@@ -364,22 +367,22 @@
   function mieux(type) {
     const me = C.player, U = roster().filter(u => !type || u.type === type); let n = 0; const faits = new Set();
     for (let g = 0; g < 300; g++) {
-      let best = null; for (const u of U) { const r = rec(me, u.name), A = ARS.arme(me, u, r.w), K = r.k && ARS.kit(r.k), poids = pres(u) * (u.type === 'inf' ? 1 : u.type === 'cav' ? 1 : 3) * Math.min(3, avenir(u.name)); if (!poids) continue;
-        for (const [L, cur, k] of [[ARS.armes(me, u), A, 0], [ARS.kits(u), K, 1]]) for (const a of L) { if (a === cur || verrou(a)) continue; const c = frais(u, a, k), v = ARS.valeur(u.type, a.fx) - (cur ? ARS.valeur(u.type, cur.fx) : 0); if (v < .012 || c > C.arg) continue; const s = poids * v / Math.max(.3 * M(), c); if (!best || s > best.s) best = { s, u, a, k }; } }
-      if (!best || !equiper(best.u, best.k ? null : best.a.id, best.k ? best.a.id : null)) break; n++; faits.add(best.u.name);
+      let best = null; for (const u of U) { const poids = pres(u) * (u.type === 'inf' ? 1 : u.type === 'cav' ? 1 : 3) * Math.min(3, avenir(u.name)); if (!poids) continue;
+        for (const k of [0, 1, 2]) for (const a of offre(u, k)) { const cur = mis(u, k); if (a === cur || verrou(a)) continue; const c = frais(u, a, k), v = ARS.valeur(u.type, a.fx) - (cur ? ARS.valeur(u.type, cur.fx) : 0); if (v < .012 || c > C.arg) continue; const s = poids * v / Math.max(.3 * M(), c); if (!best || s > best.s) best = { s, u, a, k }; } }
+      if (!best || !equiper(best.u, best.k, best.a.id)) break; n++; faits.add(best.u.name);
     } return faits.size;
   }
   const geste = (f, t) => { const av = { arg: C.arg, rec: C.rec, stk: JSON.stringify(C.stk), units: JSON.stringify(C.units) }, n = f(); vue.av = n ? av : null; vue.msg = n ? `${n} ${t || (n > 1 ? 'brigades équipées' : 'brigade équipée')}, ${C.arg < av.arg ? somme(av.arg - C.arg) + ' dépensés' : 'sans rien dépenser'}.` : 'Rien à améliorer avec ce qu’il te reste.'; };
   function armurerie() {
-    const me = C.player, R = roster(), T = ['inf', 'cav', 'art', 'mit'].filter(t => R.some(u => u.type === t)); if (!T.includes(vue.a)) vue.a = T[0]; const kit = vue.s === 'k', p = kit ? 'k-' : 'a-', S = stock(kit), dis = q => !verrou(q.a);
+    const me = C.player, R = roster(), T = ['inf', 'cav', 'art', 'mit'].filter(t => R.some(u => u.type === t)); if (!T.includes(vue.a)) vue.a = T[0]; const kit = EM(vue.s + '-'), p = PX[kit], S = stock(kit), dis = q => !verrou(q.a);
     const q = S.find(z => p + z.a.id === vue.f[p]) || S.find(z => dis(z) && lot2(z).L.length && ARS.valeur(vue.a, z.a.fx) > .012) || S[0], a = q.a, why = verrou(a), l = lot2(q), n = q.L.filter(z => z.on).length, cs = [...new Set(q.L.map(z => z.u.corps))];
     const tri = [...S].sort((x, y) => !dis(x) - !dis(y)), pr = z => { const L = z.L.filter(b => !b.on), P = L.map(b => b.c), T = c => prixTxt(c, z.a, kit), nb = z.L.length - L.length; return nb ? `${nb} sur ${z.L.length}` : !P.length ? '' : Math.min(...P) === Math.max(...P) ? T(P[0]) : Math.min(...P) ? `dès ${T(Math.min(...P))}` : T(0); };
-    const brig = z => { const r = rec(me, z.u.name), K = r.k && ARS.kit(r.k); const rend = z.on && (kit || a !== ARS.base(me, z.u)), px = prixTxt(z.c, a, kit); return `<button data-eq="${p + a.id}" data-br="${z.u.name}" class="${z.on ? 'on' : ''}" ${z.on ? rend ? '' : 'disabled' : why || z.c > C.arg ? 'disabled' : ''}><b>${z.u.name}</b><small>${z.on ? rend ? 'équipée, toucher pour retirer' : 'équipée' : kit ? K ? K.n + ' en place, ' + px : px : `${ARS.arme(me, z.u, r.w).n}, ${px}`}</small></button>`; };
+    const brig = z => { const K = mis(z.u, kit); const rend = z.on && (kit || a !== ARS.base(me, z.u)), px = prixTxt(z.c, a, kit); return `<button data-eq="${p + a.id}" data-br="${z.u.name}" class="${z.on ? 'on' : ''}" ${z.on ? rend ? '' : 'disabled' : why || z.c > C.arg ? 'disabled' : ''}><b>${z.u.name}</b><small>${z.on ? rend ? 'équipée, toucher pour retirer' : 'équipée' : kit ? K ? K.n + ' en place, ' + px : px : `${K.n}, ${px}`}</small></button>`; };
     return `<div class="fbr arm"><div class="ty">${T.map(t => `<button data-ty="${t}" class="${t === vue.a ? 'on' : ''}">${ico[t]}</button>`).join('')}</div>
       <div class="mx"><div class="btns"><button class="go" data-mieux="1" ${C.arg >= M() / 20 ? '' : 'disabled'}>Équiper toute l’armée au mieux<small>${C.arg >= M() / 20 ? `le jeu achète pour toi, jusqu’à ${somme(C.arg)}` : 'plus d’argent : chaque bataille en rapporte'}</small></button></div>${vue.msg ? `<p>${vue.msg}${vue.av ? ' <button data-undo="1">Annuler</button>' : ''}</p>` : ''}</div>
-      <div class="seg"><button data-s="a" class="${kit ? '' : 'on'}">Armes</button><button data-s="k" class="${kit ? 'on' : ''}">Matériel</button></div>
+      <div class="seg">${[['a', 'Armes'], ['m', 'Corps à corps'], ['k', 'Matériel']].map(([k, n]) => `<button data-s="${k}" class="${PX[kit] === k + '-' ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="deux"><div class="tuiles">${tri.map(z => tuile(p + z.a.id, z.a, pr(z), z === q, z.L.some(b => b.on), verrou(z.a), !lot2(z).L.length)).join('')}</div>
-      <div><div class="fic">${fiche(p, a, q.L[0].u, kit ? null : ARS.base(me, q.L[0].u), kit)}<div class="btns">${why ? deblo(a) : n === q.L.length ? '<button disabled>Toutes les brigades l’ont</button>' : `<button class="go" data-lot="${p + a.id}" ${l.L.length ? '' : 'disabled'}>${l.L.length ? `${l.c ? 'Acheter pour' : 'Donner à'} ${l.L.length > 1 ? l.L.length + ' brigades' : '1 brigade'}<small>${prixTxt(l.c, a, kit)}${l.L.length < q.L.length - n ? ', le reste attendra' : ''}</small>` : `Donner<small>${q.L.some(z => !z.on && !z.pris) ? 'pas assez d’argent' : 'autre matériel en place'}</small>`}</button>`}</div></div>
+      <div><div class="fic">${fiche(p, a, q.L[0].u, kit ? null : ARS.base(me, q.L[0].u), kit)}<div class="btns">${why ? deblo(a) : n === q.L.length ? '<button disabled>Toutes les brigades l’ont</button>' : `<button class="go" data-lot="${p + a.id}" ${l.L.length ? '' : 'disabled'}>${l.L.length ? `${l.c ? 'Acheter pour' : 'Donner à'} ${l.L.length > 1 ? l.L.length + ' brigades' : '1 brigade'}<small>${prixTxt(l.c, a, kit)}${l.L.length < q.L.length - n ? ', le reste attendra' : ''}</small>` : `Donner<small>${q.L.some(z => !z.on && !z.pris) ? 'pas assez d’argent' : kit === 2 ? 'une autre arme est en place' : 'autre matériel en place'}</small>`}</button>`}</div></div>
       ${dispo(a, kit) && !why ? `<div class="btns c1"><button data-vend="${p + a.id}">Vendre la réserve<small>${nf(dispo(a, kit))} à moitié prix : +${somme(dispo(a, kit) * pu(q.L[0].u, a, kit) / 2)}</small></button></div>` : ''}${why ? '' : `<h3>Ou choisis les brigades</h3>${cs.map(c => { const L = q.L.filter(z => z.u.corps === c), m = lot2(q, c).L.length; return `<div class="cph"><b>${c}</b>${L.length > 1 && m ? `<button data-lot="${p + a.id}" data-co="${c}">Tout le corps</button>` : ''}</div><div class="brs">${L.map(brig).join('')}</div>`; }).join('')}`}</div></div></div>`;
   }
   const etat = t => C.tech.includes(t.id) ? 'ok' : t.r.every(q => C.tech.includes(q)) && !(t.ch > C.ch) ? 'pos' : 'non';
@@ -407,12 +410,12 @@
     return `<div class="fbr"><div class="ty">${ONG.map(([k, n]) => `<button data-py="${k}" class="${vue.p === k ? 'on' : ''}">${n}</button>`).join('')}</div><p>Tu as <b>${pt(C.pol)}</b> à dépenser à ${s ? 'Berlin' : 'Paris'}. Les victoires en rapportent.</p><details class="act" ${vue.bo ? 'open' : ''}><summary>Tes bonus en vigueur<small>${actifs.length || camp.length ? 'toute l’armée' : 'aucun pour l’instant'}</small></summary>${actifs.map(([n, h]) => `<p><b>${n}</b> ${h}</p>`).join('')}${camp.length ? `<p><b>Campagne</b> <span class="pu">${camp.map(t => `<i>${t}</i>`).join('')}</span></p>` : ''}</details>${corps[vue.p]()}</div>`;
   }
   // Équipe une brigade ; rend faux si l'arme est verrouillée ou trop chère.
-  function equiper(u, w, k) {
-    const me = C.player, r = { ...rec(me, u.name) }, A = ARS.arme(me, u, r.w), a = w ? ARS.armes(me, u).find(q => q.id === w) : A, K = r.k && ARS.kit(r.k), q = k ? ARS.kits(u).find(z => z.id === k) : K; if (!a || k && !q || a !== A && verrou(a) || q && q !== K && verrou(q)) return false;
-    const n = nbU(u, pres(u)), c = (a !== A ? frais(u, a, 0) : 0) + (q && q !== K ? frais(u, q, 1) : 0); if (c > C.arg) return false; if (a !== A) { prendre(u, a, 0, n); rendre(u, A, 0, n); } if (q && q !== K) { prendre(u, q, 1, n); rendre(u, K, 1, n); } r.w = a.id; if (q) r.k = q.id; C.units[key(me, u.name)] = r; return true;
+  function equiper(u, e, id) { // e : emplacement
+    const me = C.player, r = { ...rec(me, u.name) }, A = mis(u, e, r), a = offre(u, e).find(q => q.id === id); if (!a) return false; if (a === A) return true; if (verrou(a)) return false;
+    const n = nbU(u, pres(u)); if (frais(u, a, e) > C.arg) return false; prendre(u, a, e, n); rendre(u, A, e, n); r[SL[e]] = a.id; C.units[key(me, u.name)] = r; return true;
   }
-  function retirer(u, kit) { // l'arme ou le matériel part en réserve
-    if (!u) return; const me = C.player; if (!kit) { equiper(u, ARS.base(me, u).id); return; } const r = { ...rec(me, u.name) }, K = r.k && ARS.kit(r.k); if (!K) return; rendre(u, K, 1, nbU(u, pres(u))); delete r.k; C.units[key(me, u.name)] = r;
+  function retirer(u, e) { // l'arme ou le matériel part en réserve
+    if (!u) return; const me = C.player; if (!e) { equiper(u, 0, ARS.base(me, u).id); return; } const r = { ...rec(me, u.name) }, K = mis(u, e, r); if (!K) return; rendre(u, K, e, nbU(u, pres(u))); delete r[SL[e]]; C.units[key(me, u.name)] = r;
   }
   function agir(d) { // boutons du camp ; rend faux si le bouton n'est pas à lui
     const me = C.player, u = n => roster().find(q => q.name === n), B = vue.u && u(vue.u);
@@ -423,12 +426,12 @@
     else if (d.pas && B) { const [a, b, p] = limites(B); vue.n = clamp(vise(B) + d.pas * p, a, b); }
     else if (d.eff && B) { effectif(B, vise(B) * (can(B) ? 25 : 1)); vue.n = null; }
     else if (d.effc && B) { const v = vise(B) * (can(B) ? 25 : 1); geste(() => roster().filter(q => q.corps === B.corps && q.type === B.type).filter(q => Math.abs(pres(q) - v) > 1 && effectif(q, v)).length, 'effectifs changés'); vue.n = null; }
-    else if (d.vend) { const kit = d.vend[0] === 'k', q = stock(kit).find(z => z.a.id === d.vend.slice(2)); if (q) { C.arg += Math.round(dispo(q.a, kit) * pu(q.L[0].u, q.a, kit) / 2); delete C.stk[d.vend]; } }
-    else if (d.ote) retirer(u(d.ote), 1);
-    else if (d.eq || d.lot) { const id = d.eq || d.lot, kit = id[0] === 'k', q = stock(kit).find(z => z.a.id === id.slice(2)); if (q && !d.lot) { const z = q.L.find(z => z.u.name === d.br); if (z) z.on ? retirer(z.u, kit) : equiper(z.u, kit ? null : q.a.id, kit ? q.a.id : null); } else if (q) geste(() => lot2(q, d.co).L.filter(z => equiper(z.u, kit ? null : q.a.id, kit ? q.a.id : null)).length); }
+    else if (d.vend) { const kit = EM(d.vend), q = stock(kit).find(z => z.a.id === d.vend.slice(2)); if (q) { C.arg += Math.round(dispo(q.a, kit) * pu(q.L[0].u, q.a, kit) / 2); delete C.stk[d.vend]; } }
+    else if (d.ote) retirer(u(d.ote), +d.em);
+    else if (d.eq || d.lot) { const id = d.eq || d.lot, kit = EM(id), q = stock(kit).find(z => z.a.id === id.slice(2)); if (q && !d.lot) { const z = q.L.find(z => z.u.name === d.br); if (z) z.on ? retirer(z.u, kit) : equiper(z.u, kit, q.a.id); } else if (q) geste(() => lot2(q, d.co).L.filter(z => equiper(z.u, kit, q.a.id)).length); }
     else if ('u' in d) { if (d.u) vue.y = dz().scrollTop; vue.u = d.u || null; vue.n = null; } else if (d.tab) vue.c = [...new Set(roster().map(q => q.corps))][+d.tab];
     else if (d.rec) recruit(u(d.rec)); else if (d.cc) { for (const q of roster().filter(q => q.corps === vue.c).sort((a, b) => rec(me, a.name).r - rec(me, b.name).r)) recruit(q); } else if (d.all) { for (const q of roster().sort((a, b) => rec(me, a.name).r - rec(me, b.name).r)) recruit(q); }
-    else if (d.arme && B) equiper(B, d.arme); else if (d.kit && B) equiper(B, null, d.kit); else if (d.same && B) { const r = rec(me, B.name); for (const q of roster()) if (q.corps === B.corps && q.type === B.type && q.name !== B.name) { if (r.w) equiper(q, r.w); if (r.k) equiper(q, null, r.k); } }
+    else if (d.met && B) equiper(B, EM(d.met), d.met.slice(2)); else if (d.same && B) { const r = rec(me, B.name); for (const q of roster()) if (q.corps === B.corps && q.type === B.type && q.name !== B.name) { for (const e of [0, 2, 1]) if (r[SL[e]]) equiper(q, e, r[SL[e]]); } }
     else if ((d.don || d.etm) && B) { const r = { ...rec(me, B.name) }, o = { ...(r.o || neuf()) }; if (d.don) { if (ARS.attente(o) < 1) return true; o.s = [...o.s, d.don]; } else { if (C.off < 1) return true; C.off--; o.x += 80; } r.o = o; C.units[key(me, B.name)] = r; }
     else if (d.tec) vue.t = d.tec; else if (d.buyt) { const t = ARS.tech(d.buyt); if (etat(t) === 'pos' && C.sci >= t.c) { C.sci -= t.c; C.tech.push(t.id); } }
     else if (d.app) { const a = ARS.APPUIS.find(q => q.id === d.app); if (!C.app.includes(a.id) && !(a.ch > C.ch) && C.pol >= a.c) { C.pol -= a.c; C.app.push(a.id); } } else if (d.renf) { const q = ARS.RENFORTS[me].find(z => z.n === d.renf); if (!C.renf.includes(q.n) && C.pol >= q.c && !(q.ch > C.ch)) { C.pol -= q.c; C.renf.push(q.n); } }
@@ -447,7 +450,7 @@
       if (d.army) { vue.v = d.army; vue.u = null; army(); return true; }
       if (d.h) { const sc = SC(sel); GAME.close(); finish(settle(sc.id, sc.hist.w, sc.hist.F, sc.hist.P, null)); return true; } if (d.home) { GAME.close(); hide(); GAME.menu(); return true; }
       if (!agir(d)) { if ('close' in d && C && !ended() && C.seen < C.ch) { GAME.close(); dispatch(); return true; } return false; }
-      store(); const s = dz().scrollTop, top = d.v || d.vt || d.ty || d.py || d.s || 'u' in d; army(); dz().scrollTop = 'u' in d && !d.u ? vue.y : top ? 0 : s; panel(); return true;
+      store(); const s = dz().scrollTop, top = d.v || d.vt || d.ty || d.py || d.s || 'u' in d; army(); dz().scrollTop = 'u' in d && !d.u ? vue.y : top ? 0 : s; if (d.f && vue.v !== 'pol') { const t = document.querySelector(`#sheet [data-f="${d.f}"]`), f = t && t.closest('.tuiles').parentNode.classList.contains('deux') ? document.querySelector('#sheet .deux .fic') : t && t.closest('.tuiles').nextElementSibling; if (f) f.scrollIntoView({ block: 'nearest' }); } panel(); return true;
     },
     _: { nav, get C() { return C; }, modFor, list, next, recruit, roster, ended, CH, effects, settle, rec, pick, vue, agir, army, store, spots: () => spots, cam }
   };
